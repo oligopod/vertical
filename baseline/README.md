@@ -65,3 +65,19 @@ optimizer follows slightly different paths across BLAS implementations.
 All fields across all six states must agree with one complete historical
 run at the same absolute tolerance of 1e-6. The test cannot switch
 references between prices, costs, weights or scenarios.
+
+### ARM historical data-case replay
+
+For Republic–Santek and Tempur Sealy, the archived finite-difference
+calibration can take different paths across processor architectures even
+with the same BLAS. The ARM replay uses R's internal matrix products for
+calibration only. The solver and all other tests keep their normal settings.
+The absolute tolerance remains 1e-6. Use one complete reference for all
+eight states, including every price, share, cost, margin and bargaining weight.
+
+To reproduce `linked-arm-internal.R`, use R 4.5.0 on Debian arm64
+(QEMU user mode is sufficient), BB 2026.1.0, antitrust at
+`8b19733e0d981a60c46712fa9e0bbe0224e203f8` and vertical at
+`379fa6c95eb7912bed2bbbe2d36795a0cdfa3aed`. With these historical packages
+installed, run `Rscript baseline/replay-arm.R` from the current repository.
+The script writes the reference to stdout for review.
