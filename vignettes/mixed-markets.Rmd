@@ -100,3 +100,38 @@ still has both tire suppliers. Its price changes because each supplier's
 common quote reflects sales in both markets. The payment column is an
 expected payment conditional on winning. Multiply it by the win share
 to obtain bidder 1's expected receipts per tender.
+
+
+## Change the shops' conduct
+
+Suppose shops commit to sales volumes. Keep the same nested demand,
+suppliers and procurement auction. The starting prices still provide
+the initial sales vector. In a deviation each rival keeps its sales
+fixed and the market clears at new prices. An outside good anchors
+the price level.
+
+```{r}
+quantity_markets <- m
+quantity_markets$supply[m$id == "shops"] <- "cournot"
+quantity_fit <- specify_model(supply_chain(quantity_markets, p, g, e, ownerPre = p$id))
+rbind(Bertrand = read_market(fit), Cournot = read_market(quantity_fit))
+```
+
+Alternatively, reuse model selections from `antitrust`. The following
+reconstructs the original market table. The network computes owner profits
+across markets. It never solves the shops in isolation.
+
+```{r}
+models <- list(shops = antitrust::model_spec("logit_nests", "bertrand"),
+               tenders = antitrust::model_spec("logit", "auction2nd"))
+inputs <- m
+inputs$demand <- NA_character_
+inputs$supply[3:4] <- NA_character_
+stopifnot(identical(net, supply_chain(inputs, p, g, e, ownerPre = p$id, models = models)))
+```
+
+For flat Logit shops use `antitrust::model_spec("logit", "cournot")`
+and omit nest and sigma. An input market can use `"bargain"` with
+buyer power on each negotiated edge. Upstream quantity commitments
+still require a separate conditional game. A buyer could reduce output
+below its committed purchases, requiring a rule for excess deliveries.

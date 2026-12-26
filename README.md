@@ -99,6 +99,7 @@ The tariff and quota examples run without `trade` or `coordination`.
 | A market graph and firm counts | [Generate a network and isolate a merger effect](vignettes/getting-started.Rmd) |
 | Product costs and supplier contracts | [Build and rewire the beverage network](vignettes/production-network.Rmd) |
 | Different sales mechanisms | [Connect retail and procurement markets](vignettes/mixed-markets.Rmd) |
+| Quality and assortment | [Trace a sensor merger through camera sales](vignettes/quality-mix.Rmd) |
 | Observed prices, shares and margins | [Calibrate a linked merger](vignettes/linked-supply-chain-merger.Rmd) |
 | A proposed remedy | [Compare divestitures](vignettes/divestitures.Rmd) |
 | Trade policy | [Apply tariffs and quotas](vignettes/vertical-tariffs-quotas.Rmd) |

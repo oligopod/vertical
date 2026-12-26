@@ -3,8 +3,7 @@
 Use `supply_chain(..., circular = TRUE)` for production with feedback and
 supplied primitives. The default DAG validator continues to reject cycles.
 This specification retains the definitions of
-[markets, contract rights and sourcing](network-economics.md). The proposed
-change concerns the accounting of intermediate deliveries and the domain of
+[markets, contract rights and sourcing](network-economics.md). The extension covers the accounting of intermediate deliveries and the domain of
 the game. It assumes stationary flows, unlimited capacity and automatic
 fulfillment. Initial inventories, production lags and financing of work in
 progress lie outside this static model.
@@ -37,7 +36,8 @@ nothing about how much gross output is needed.
 
 ## 2. Conditional allocation at fixed strategic choices
 
-Let $z$ contain final Bertrand prices, distinct external posted quotes and
+Let $z$ contain final Bertrand prices, final Cournot quantities,
+distinct external posted quotes and
 one transfer per negotiated link. A seller chooses its unilateral controls
 simultaneously with other sellers and bilateral negotiations. During a
 deviation freeze all other strategic choices. Compute sourcing, auction
@@ -63,6 +63,17 @@ and include its resource adjustment only once through $u_j$.
 
 Evaluate final sales $y$ and realized retail receipts per unit $p$ using
 each market's demand and conduct. Intermediate-only products have $y_i=0$.
+
+A Cournot seller chooses final sales $y_i$, separate from intermediate
+deliveries of the same product. Use the [inverse demand equations](network-economics.md#simultaneous-final-cournot)
+for Logit or nested Logit with positive outside sales. The solver indexes
+interior candidates by clearing prices. For a unilateral quantity change,
+hold rival quantities fixed and re-clear all prices in that final market.
+With the technology matrix $M$ defined below, the production response obeys $M\,dq=dy+(dH)q$. A unit change in final
+sales at fixed sourcing therefore changes gross output by the corresponding
+column of $M^{-1}$. Owner profit includes changes in receipts on all owned
+products, including the price changes on their existing sales.
+
 For $H_{ij}=\sum_{e:i\to j} h_e$ and $M=I-H$, solve
 
 $$
@@ -243,7 +254,7 @@ evaluations across attempts.
 
 ### Reducing the unilateral deviation problem
 
-In a uniformly certified game without auctions, let $R$ contain the owner's
+In a uniformly certified game without auctions or Cournot controls, let $R$ contain the owner's
 live products, all retail alternatives in markets where it changes a retail
 price and every supplier in the sourcing groups touched by its quotes.
 Include substitutes even when their own prices stay fixed. In the
@@ -281,15 +292,16 @@ for auctions, uncertified states or numerically sensitive reductions.
 
 ## 5. Equilibrium and disagreement
 
-Set each owner's unilateral price derivatives to zero at an interior
-candidate. A shared quote changes all covered deliveries together. For
+At an interior candidate, set each owner's profit derivative with respect
+to each of its unilateral price or quantity controls to zero. A shared quote changes all covered deliveries together. For
 second-score markets, posted price deviations affect cost-based awards
 and payments. During a bilateral transfer deviation hold awards and
 payments fixed as in the existing auction equations.
 
 For each external bilateral edge $e$, temporarily remove that agreement,
 repeat the activation and productivity checks, and clear flows at surviving
-controls. Preserve surviving auction payments and recompute awards on the
+controls. Hold surviving Cournot sales fixed and recompute their clearing
+prices after any product losses. Preserve surviving auction payments and recompute awards on the
 surviving set under the existing disagreement rule. Do not recalibrate or
 reoptimize. Define $G_A=\Pi_A-\Pi_A^{-e}$ for seller $S$ and buyer $B$.
 The **bilateral derivative** varies the negotiated transfer at fixed
