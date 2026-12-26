@@ -9,7 +9,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, ubuntu-24.04-arm, windows-11-arm]
+        include:
+          - os: ubuntu-24.04-arm
+            image: ghcr.io/r-universe-org/base-image:release
+          - os: windows-11-arm
+    container: ${{ matrix.image }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -22,14 +26,21 @@ jobs:
         with:
           ref: 379fa6c95eb7912bed2bbbe2d36795a0cdfa3aed
           path: archive/vertical
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          use-public-rspm: true
-          r-version: release
+      - name: Install native Windows ARM R
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $uri = "https://github.com/r-devel/windows-arm64/releases/download/4.6.2/R-4.6.2-aarch64.exe"
+          Invoke-WebRequest $uri -OutFile "$env:RUNNER_TEMP/R-arm.exe"
+          Start-Process -Wait -FilePath "$env:RUNNER_TEMP/R-arm.exe" -ArgumentList "/VERYSILENT", "/DIR=C:\Rarm"
+          "C:\Rarm\bin" >> $env:GITHUB_PATH
       - name: Install archived packages
         shell: Rscript {0}
         run: |
           print(sessionInfo())
+          stopifnot(grepl("arm64|aarch64", R.version$arch))
+          options(repos = if (.Platform$OS.type == "windows") "https://cran.r-universe.dev" else "https://cran.r-universe.dev/bin/linux/resolute-aarch64/4.6")
+          if (.Platform$OS.type != "windows") options(Ncpus = 2L)
           install.packages(c("Rdpack","BB","numDeriv","nleqslv","SQUAREM","igraph","MASS"))
           for (d in c("antitrust","vertical")) {
             stopifnot(system2(file.path(R.home("bin"), "R"), c("CMD","INSTALL",file.path("archive", d))) == 0)
