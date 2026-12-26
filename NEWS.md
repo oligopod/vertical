@@ -1,3 +1,69 @@
+# vertical 0.3.1.9026
+
+- Choose conduct by market with the optional `models` list in
+  `supply_chain()`. Supported `antitrust::model_spec()` selections include
+  Logit Bertrand, Cournot and second-score auctions, and nested Logit
+  Bertrand. Use `"bargain"` for bilateral input contracts.
+- Final markets can use simultaneous Cournot with supplied Logit or nested
+  Logit demand and an outside good. Set `supply = "cournot"` on the market.
+  Surviving firms keep their quantities fixed during a rival's deviation
+  or a failed negotiation. Upstream Cournot remains conditional.
+- The mixed-market vignette compares pricing and quantity competition.
+  The new quality-mix vignette uses product exit to calculate how much
+  each camera maker would pay to keep its premium model after a sensor merger.
+
+# vertical 0.3.1.9025
+
+- Large circular networks share equivalent CES and Logit sourcing
+  calculations. Contract lookups use row indices and deviation checks
+  reuse identical price grids.
+- Compiled routines accumulate invoice revenues and derivatives. Installing
+  from source now requires a C compiler.
+- General networks track prior and specified prices across shocks. After a
+  failed warm start the solver retries from the specified prices and checks
+  the solution again. Set `warm_start = FALSE` in `specify_model()` for
+  cold starts. Inspect `chain_state(result)$diagnostics$start` for the
+  starting point that produced the reported equilibrium.
+
+# vertical 0.3.1.9024
+
+- Circular pricing now accumulates product derivatives directly, reuses
+  identical sourcing choices and shares a factorization across deviations.
+  Compatible markets clear in aggregate while retaining product-level flows.
+
+- `fake_economy()` now takes a named input-output matrix, including sparse
+  matrices, and keeps all positive inputs by default. Industry datasets
+  and their readers have moved out of the package.
+
+# vertical 0.3.1.9023
+
+- Speed up strategic deviation checks in certified circular networks.
+  The solver eliminates unchanged production equations for each owner
+  while allowing all quantities to respond. Prices are still chosen
+  simultaneously. Auction networks retain full deviation checks.
+
+# vertical 0.3.1.9022
+
+- Introduce synthetic industry networks based on input-output accounts.
+- `chain_flows()` now skips strategic price derivatives for fixed-price
+  production accounting.
+
+# vertical 0.3.1.9021
+
+- Opt into circular production with `supply_chain(..., circular = TRUE)`.
+  Check flows at the supplied prices with `chain_flows()`. Strategic solves
+  require productivity throughout price deviations and disagreements.
+- Allow shared quotes to affect downstream auction demand when screening
+  captive buyers. Account for return flows when testing deviations.
+
+# vertical 0.3.1.9020
+
+- General network solves propagate derivatives over affected controls and
+  reuse graph indices after cost and tariff shocks. Single-product firms
+  with one posted price can often check deviations locally.
+- Use `solver` in `specify_model()` to compare Newton (default), Broyden,
+  BBsolve and damped fixed-point iteration for simultaneous pricing.
+
 # vertical 0.3.1.9019
 
 - Build multi-market supply networks with `supply_chain()` or `fake_network()`.

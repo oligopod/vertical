@@ -35,6 +35,12 @@ repeated draws with `antitrust::simulate_markets()`.
 The [beverage example](vignettes/production-network.Rmd) builds five markets,
 changes access to suppliers and compares merger effects with and without
 a tariff. See `?supply_chain` for the market and contract tables.
+
+For recycling or reciprocal input purchases, set `circular = TRUE` in
+`supply_chain()`. Use `chain_flows(spec)` for conditional production at the
+supplied prices and `specify_model(spec)` for simultaneous equilibrium.
+[The mathematical specification](docs/production-networks.md) explains
+how the solver checks productivity under deviations and failed agreements.
 The example uses hypothetical data. Supply a directed `igraph` of markets
 or a market table, and identify each contract by its input and output
 products. Use `ownerPre` for firm IDs across markets. Preview a proposal
@@ -43,6 +49,27 @@ with `ownership_table(fit, proposal)` and inspect the final holdings with
 [bicycle network](vignettes/mixed-markets.Rmd) has common suppliers
 serving nested Logit retailers and a second-score procurement auction.
 Both markets retain their models when an input contract disappears.
+
+## Synthetic production networks
+
+Supply a matrix with suppliers in rows and buyers in columns. Here each
+unit of food requires 0.20 units of grain and 0.08 units of food. Raise
+one grain producer's cost by 10% and inspect sales across both markets.
+
+```r
+ids <- c("grain", "food")
+A <- matrix(c(.10, .06, .20, .08), 2, dimnames = list(ids, ids))
+net <- fake_economy(A, n_firms = 2, seed = 11)
+net$economy$links
+fit <- specify_model(net)
+post <- simulate(fit, counterfactual(costs = c("grain_P1" = .10)))
+chain_state(post)$flows
+```
+
+Sparse matrices work too. By default the generator keeps every positive
+coefficient. Use `max_inputs` to limit the number of supplier industries
+per buyer. For large networks, start with `chain_flows(net)` to check
+production at the initial prices. See [circular benchmarks](docs/circular-performance.md).
 
 ## Installation
 
@@ -72,6 +99,7 @@ The tariff and quota examples run without `trade` or `coordination`.
 | A market graph and firm counts | [Generate a network and isolate a merger effect](vignettes/getting-started.Rmd) |
 | Product costs and supplier contracts | [Build and rewire the beverage network](vignettes/production-network.Rmd) |
 | Different sales mechanisms | [Connect retail and procurement markets](vignettes/mixed-markets.Rmd) |
+| Quality and assortment | [Trace a sensor merger through camera sales](vignettes/quality-mix.Rmd) |
 | Observed prices, shares and margins | [Calibrate a linked merger](vignettes/linked-supply-chain-merger.Rmd) |
 | A proposed remedy | [Compare divestitures](vignettes/divestitures.Rmd) |
 | Trade policy | [Apply tariffs and quotas](vignettes/vertical-tariffs-quotas.Rmd) |

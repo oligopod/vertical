@@ -1,0 +1,141 @@
+---
+title: "Can a sensor merger shift buyers toward basic cameras?"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Can a sensor merger shift buyers toward basic cameras?}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Two camera makers each sell a basic and a premium camera. Only the
+premium models need an advanced sensor. When two of three sensor
+suppliers merge, how much of the decline in premium sales goes to basic
+cameras? Does either maker still want to offer both models?
+
+## Represent quality with two products per firm
+
+The numbers are hypothetical. A market of 1,000 consumers chooses
+among four cameras and an outside good. Under Logit demand with price
+sensitivity one, the extra 1.5 units of mean utility for a premium
+camera give it a 1.5 unit willingness-to-pay advantage at each brand.
+All four cameras have the same base production cost. Basic sensors
+are included in that cost. The advanced component costs extra.
+
+```{r}
+library(vertical)
+markets <- data.frame(id = c("sensors", "cameras"),
+                      size = c(NA, 1000), alpha = c(NA, 1))
+suppliers <- c("S1", "S2", "S3")
+basic <- c("A_basic", "B_basic")
+pro <- c("A_pro", "B_pro")
+products <- data.frame(
+  id = c(suppliers, basic, pro),
+  market = rep(markets$id, c(3, 4)),
+  owner = c(suppliers, "A", "B", "A", "B"),
+  cost = 1, price = c(NA, NA, NA, 2.5, 2.5, 4, 4),
+  delta = c(NA, NA, NA, 3, 3, 4.5, 4.5)
+)
+```
+
+Each premium model requires a CES bundle of advanced sensors.
+Each supplier posts one quote to both camera makers. The camera makers
+set prices simultaneously with the suppliers and account for substitution
+between their own models. The merger changes ownership of S2 and
+leaves all technologies and product qualities unchanged.
+
+```{r}
+needs <- data.frame(product = pro, category = "sensor",
+                    model = "ces", elasticity = 5)
+links <- expand.grid(input = suppliers, output = pro, stringsAsFactors = FALSE)
+links <- transform(links, id = paste(input, output, sep = "_"),
+                   category = "sensor", weight = 1/3,
+                   conduct = "posted", control = input, price = 1.4)
+net <- supply_chain(markets, products, needs, links)
+fit <- specify_model(net)
+deal <- counterfactual(ownership = c(S2 = "S1"))
+merged <- simulate(fit, deal)
+round(rbind(Before = chain_state(fit)$prices,
+            After = chain_state(merged)$prices), 3)
+```
+
+## Keep all four cameras on sale
+
+The premium price rises and the basic price falls slightly. Measure the
+premium share among cameras sold separately from the number of consumers
+who buy no camera.
+
+```{r}
+mix <- function(x) {
+  s <- chain_state(x)
+  low <- sum(s$final[basic])
+  high <- sum(s$final[pro])
+  c(Basic = low, Premium = high, Outside = 1000 - low - high,
+    Premium_pct = 100 * high / (low + high))
+}
+sales <- rbind(Before = mix(fit), After = mix(merged))
+round(sales, 2)
+change <- sales["After", ] - sales["Before", ]
+stopifnot(change["Basic"] > 0, change["Premium"] < 0, change["Outside"] > 0)
+```
+
+Premium sales fall by about 65 units. Basic sales rise by 49 and the
+outside good gains 15, up to rounding. The premium share of purchases
+falls by `r round(-change["Premium_pct"], 2)` percentage points.
+This is a change in the mix of products sold. Every individual camera
+retains its original quality.
+
+## Would both firms keep their premium model?
+
+Suppose each maker first chooses whether to offer its premium model,
+taking the other maker's assortment as given. Both always offer basic
+cameras. Once the assortments are public, all active firms play the
+same simultaneous pricing game as before. Offering a premium camera
+costs an additional avoidable fixed amount per period.
+
+A's maximum willingness to pay that amount is the difference in its
+**total operating profit** with and without A's premium model. This
+includes the profit A recaptures on its basic camera when it withdraws
+the premium model. Solve prices again for each assortment. B's decision
+to offer a premium model stays fixed during each comparison.
+
+```{r}
+value <- function(x) {
+  without <- simulate(x, counterfactual(exit = "A_pro"))
+  chain_state(x)$profits[["A"]] - chain_state(without)$profits[["A"]]
+}
+only_A <- function(x) simulate(x, counterfactual(exit = "B_pro"))
+thresholds <- function(x) {
+  c(Rival_offers = value(x), Rival_absent = value(only_A(x)))
+}
+limits <- rbind(Before = thresholds(fit), After = thresholds(merged))
+round(limits, 2)
+```
+
+Symmetry gives B the same thresholds. Consider a fixed cost of 210.
+
+* Before the merger, each firm earns enough to cover 210 even when
+  its rival also offers a premium camera. Both offer one.
+* After the merger, a premium camera earns less than 210 in incremental
+  profit when the rival offers one, but more than 210 when the rival
+  stays out. There are two pure-strategy equilibria. Either A or B
+  offers the only premium camera. Both outcomes give the same sales mix.
+
+```{r}
+fixed <- 210
+stopifnot(all(limits["Before", ] > fixed),
+          limits["After", "Rival_offers"] < fixed,
+          limits["After", "Rival_absent"] > fixed)
+outcomes <- rbind(sales, After_with_one_premium = mix(only_A(merged)))
+round(outcomes, 2)
+```
+
+With one premium model left, the premium share falls further to
+`r round(outcomes[3, "Premium_pct"], 1)`%. The initial assortment alone
+would only bound the avoidable fixed cost from above. It cannot establish
+that a firm will withdraw after the merger. For example, at a cost of
+150 both firms keep both models.
+
+The vignette checks the assortment choices explicitly using
+`counterfactual(exit = ...)`. The pricing solver takes the available
+products as given. With asymmetric firms, report outcomes for each
+equilibrium separately if they imply different sales mixes.

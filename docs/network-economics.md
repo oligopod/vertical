@@ -187,6 +187,29 @@ $$
 
 Subscripts denote partial derivatives. Compute output from buyers to suppliers. The inverse is a finite path sum by acyclicity, since ordering products by market makes $H$ strictly block upper triangular. Each supplying product accumulates its own deliveries across all buyers. This proves conditional flow uniqueness only.
 
+## Simultaneous final Cournot
+
+At a market with size $M$, firms choose final sales $y_i$ and leave
+$y_0=M-\sum_i y_i>0$ for the outside good. Write $Y_g$ for sales in
+nest $g$. With dissimilarity $\sigma_g$ and slope $\alpha>0$,
+
+$$
+p_i=\frac{\delta_i-\sigma_g\log(y_i/Y_g)-\log(Y_g/y_0)}{\alpha},
+\quad
+\frac{\partial p_i}{\partial y_k}=-\frac{1}{\alpha}
+\left(\frac{\sigma_g\mathbf{1}_{i=k}}{y_i}
++\frac{(1-\sigma_g)\mathbf{1}_{k\in g}}{Y_g}+\frac{1}{y_0}\right).
+$$
+
+Setting all dissimilarities to one gives ordinary Logit. The solver
+uses positive prices to index interior candidates. It differentiates
+total owner profit with respect to sales, including receipts on every
+owned product and the production needed to deliver those sales. A
+deviation holds other firms' sales fixed in that market. A failed input
+agreement removes unavailable products and re-clears prices at surviving
+quantities. Dual-use products retain their separate contract rules for
+intermediate sales. No downstream best response enters this calculation.
+
 ## Simultaneous upstream Cournot
 
 A supplier chooses a quantity. Rival strategic quantities, posted prices, negotiated terms and downstream strategic choices stay fixed during its deviation. Market-clearing prices and allocations can change. The graph orders physical calculations only. Never substitute a downstream equilibrium response or a downstream marginal revenue schedule into the supplier's objective. This applies even when downstream firms also choose quantities.

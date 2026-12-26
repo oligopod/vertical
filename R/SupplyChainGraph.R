@@ -54,6 +54,83 @@
 
 .sc_graph_price <- function(edges) edges$price / (1 - edges$tariff) + edges$duty
 
+# Encode product IDs as integers before joining. No delimiter restrictions
+# on user-supplied IDs or category names, even with repeated category labels.
+.sc_group_index <- function(categories, edges, ids) {
+  if (!nrow(edges)) return(integer())
+  match(paste(match(edges$output, ids), edges$category),
+        paste(match(categories$product, ids), categories$category))
+}
+
+# Validate eligible groups without constructing a data frame and a dense
+# sourcing Jacobian for each one. Keep the scalar check for small networks
+# and boundary cases so its diagnostics and normalization tolerances apply.
+.sc_validate_sources <- function(g, e, group, eligible) {
+  k <- which(eligible)
+  if (!length(k)) return(invisible(NULL))
+  id <- group[k]
+  ids <- unique(id)
+  if (length(ids) >= 128L && !any(e$conduct[k] == "cournot")) {
+    d <- .sc_graph_price(e)[k]
+    for (model in c("ces", "logit")) {
+      at <- which(g$model[id] == model)
+      if (!length(at)) next
+      rows <- k[at]
+      cats <- unique(id[at])
+      j <- match(id[at], cats)
+      slope <- g$elasticity[cats]
+      a <- g$requirement[cats]
+      price <- d[at]
+      total <- function(x) as.vector(rowsum(x, j, reorder = FALSE))
+      # Find maxima in category order. This works for unsorted contracts
+      # and choice sets of different sizes.
+      peak <- function(x) {
+        ix <- order(j, -x, method = "radix")
+        x[ix[!duplicated(j[ix])]]
+      }
+      if (model == "ces") {
+        z <- log(e$weight[rows]) + (1 - slope[j]) * log(price)
+      } else {
+        mu <- e$meanval[rows]
+        high <- peak(mu)
+        bound <- (high + log(total(exp(mu - high[j])))) / slope
+        if (any(!g$signed[cats] &
+                g$K[cats] < bound - 1e-12 * pmax(1, abs(bound))))
+          stop("Logit K permits negative resource costs. Increase K or specify signed = TRUE.")
+        z <- mu - slope[j] * price
+      }
+      if (any(!is.finite(z))) stop("Non-finite sourcing log weights.")
+      high <- peak(z)
+      w <- exp(z - high[j])
+      den <- total(w)
+      share <- w / den[j]
+      inclusive <- high + log(den)
+      if (model == "ces") {
+        P <- exp(inclusive / (1 - slope))
+        h <- a[j] * share * P[j] / price
+        B <- 0
+      } else {
+        P <- g$K[cats] - inclusive / slope
+        h <- a[j] * share
+        B <- a * (P - total(share * price))
+      }
+      if (any(!is.finite(P)) || any(!is.finite(B)) || any(!is.finite(h)))
+        stop("Non-finite sourcing cost or quantity.")
+    }
+    return(invisible(NULL))
+  }
+  sets <- split(k, match(id, ids))
+  for (r in seq_along(ids)) {
+    choices <- e[sets[[r]], , drop = FALSE]
+    if ("cournot" %in% choices$conduct &&
+        (sum(choices$conduct == "outside") != 1L ||
+         !all(choices$conduct %in% c("cournot", "outside"))))
+      stop("Cournot sourcing requires exactly one available outside source")
+    .sc_source(g[ids[r], ], choices, .sc_graph_price(choices))
+  }
+  invisible(NULL)
+}
+
 .sc_graph_group <- function(categories, edges, i) {
   edges$output == categories$product[i] & edges$category == categories$category[i]
 }
@@ -76,8 +153,13 @@
     stop("Only final markets specify consumer demand or auctions. Input markets use bertrand or bargain.")
   if (any(!is.na(m$demand) & !m$demand %in% c("logit", "logit_nests")))
     stop("Unsupported market demand")
-  if (any(final & !is.na(m$supply) & !m$supply %in% c("bertrand", "auction2nd")))
+  if (any(final & !is.na(m$supply) & !m$supply %in% c("bertrand", "auction2nd", "cournot")))
     stop("Unsupported market supply")
+  if (any(m$supply %in% "cournot")) {
+    if (estimate) stop("Cournot requires supplied demand and cost primitives")
+    if (any(m$supply %in% "cournot" & !m$outside))
+      stop("Final Cournot requires an outside good to identify clearing prices")
+  }
   # Preserve omitted selectors for inference from legacy observations and
   # variant arguments until the estimated graph has been calibrated.
   if (!estimate) {
@@ -108,16 +190,70 @@
   m
 }
 
+# Prune from the full enabled set so mutually dependent products survive
+# unless a category becomes unavailable. Process each lost product once,
+# decrementing the number of available sources for each affected category.
+.sc_circular_active <- function(active, required_by, group, eligible, seller) {
+  count <- tabulate(group[eligible], length(required_by))
+  lost <- unique(required_by[count == 0L])
+  active[lost] <- FALSE
+  n <- length(active)
+  outgoing <- split(group[eligible], factor(seller[eligible], levels = seq_len(n)))
+  queue <- integer(n)
+  end <- length(lost)
+  queue[seq_len(end)] <- lost
+  i <- 1L
+  while (i <= end) {
+    for (g in outgoing[[queue[i]]]) {
+      count[g] <- count[g] - 1L
+      j <- required_by[g]
+      if (count[g] == 0L && active[j]) {
+        active[j] <- FALSE
+        end <- end + 1L
+        queue[end] <- j
+      }
+    }
+    i <- i + 1L
+  }
+  active
+}
+
+# Traverse backwards from surviving final offerings. Unneeded cycles
+# remain in the specification for restoration but have no live controls.
+.sc_circular_live <- function(live, eligible, seller, buyer) {
+  n <- length(live)
+  incoming <- split(seller[eligible], factor(buyer[eligible], levels = seq_len(n)))
+  queue <- integer(n)
+  end <- sum(live)
+  queue[seq_len(end)] <- which(live)
+  i <- 1L
+  while (i <= end) {
+    for (j in incoming[[queue[i]]]) {
+      if (!live[j]) {
+        live[j] <- TRUE
+        end <- end + 1L
+        queue[end] <- j
+      }
+    }
+    i <- i + 1L
+  }
+  live
+}
+
 supply_chain <- function(markets, products, categories = data.frame(),
                          edges = data.frame(), estimate = FALSE, variant = NULL,
-                         ownerPre = NULL) {
+                         ownerPre = NULL, circular = FALSE, models = NULL) {
+  if (!is.logical(circular) || length(circular) != 1L || is.na(circular))
+    stop("Expected logical circular")
   products <- .network_owners(products, ownerPre)
   if (inherits(markets, "igraph")) {
-    tables <- .network_graph_inputs(markets, products, edges)
+    tables <- .network_graph_inputs(markets, products, edges, circular)
     markets <- tables$markets
     edges <- tables$edges
   }
-  graph <- .sc_graph_build(markets, products, categories, edges, estimate = estimate)
+  if (!is.null(models)) markets <- .sc_select_models(markets, models)
+  graph <- .sc_graph_build(markets, products, categories, edges, estimate = estimate,
+                           circular = circular)
   if (!is.null(variant)) {
     if (!estimate) stop("Set estimate = TRUE to select a bargaining variant")
     graph$variant <- match.arg(variant, c("standard", "auction2nd"))
@@ -127,7 +263,8 @@ supply_chain <- function(markets, products, categories = data.frame(),
 
 .sc_graph_build <- function(markets, products, categories, edges,
                             entry = NULL, previous = NULL, added = integer(),
-                            estimate = FALSE, check_contracts = TRUE) {
+                            estimate = FALSE, check_contracts = TRUE,
+                            circular = isTRUE(previous$circular)) {
   m <- .sc_graph_table(markets, .sc_market_fields, "market")
   p <- .sc_graph_table(products, .sc_product_fields, "product")
   g <- .sc_graph_table(categories, .sc_category_fields, "category")
@@ -136,6 +273,7 @@ supply_chain <- function(markets, products, categories = data.frame(),
     stop("Products require known market IDs")
   if (!is.logical(estimate) || length(estimate) != 1L || is.na(estimate))
     stop("Expected logical estimate")
+  if (estimate && circular) stop("Circular production requires supplied primitives, not estimate = TRUE")
   if (estimate) {
     if (any(!is.na(c(p$cost, p$delta, m$alpha, e$power))))
       stop("Omit costs, utilities, slopes and bargaining weights when estimating")
@@ -178,8 +316,7 @@ supply_chain <- function(markets, products, categories = data.frame(),
                               (!bargain & e$conduct == "bargain"))
   if (any(conflict)) stop("Contract conduct conflicts with input market supply on ",
                           paste(e$id[conflict], collapse = ", "))
-  group <- rep(NA_integer_, nrow(e))
-  for (i in seq_len(nrow(g))) group[.sc_graph_group(g, e, i)] <- i
+  group <- .sc_group_index(g, e, p$id)
   if (anyNA(group)) stop("Unknown category at edge output")
   if (!all(e$conduct %in% c("posted", "outside", "internal", "cournot", "bargain")))
     stop("Unsupported edge conduct")
@@ -199,16 +336,24 @@ supply_chain <- function(markets, products, categories = data.frame(),
   }
 
   eligible <- e$active & p$active[seller] & p$active[buyer]
-  markets_order <- .sc_graph_order(m, e, p$market[seller], p$market[buyer], eligible)
-  # Forward production feasibility precedes the reverse demand trace.
-  feasible <- p$active
-  for (market in markets_order) {
-    outputs <- p$id[p$market == market]
-    for (i in which(g$product %in% outputs)) {
-      if (!any(eligible & group == i))
-        feasible[p$id == g$product[i]] <- FALSE
+  if (circular) {
+    # Market order is for display only. Flow accounting uses product SCCs.
+    markets_order <- m$id
+    feasible <- .sc_circular_active(p$active, match(g$product, p$id),
+                                    group, eligible, seller)
+    eligible <- eligible & feasible[seller] & feasible[buyer]
+  } else {
+    markets_order <- .sc_graph_order(m, e, p$market[seller], p$market[buyer], eligible)
+    # Forward production feasibility precedes the reverse demand trace.
+    feasible <- p$active
+    for (market in markets_order) {
+      outputs <- p$id[p$market == market]
+      for (i in which(g$product %in% outputs)) {
+        if (!any(eligible & group == i))
+          feasible[p$id == g$product[i]] <- FALSE
+      }
+      eligible <- eligible & feasible[seller]
     }
-    eligible <- eligible & feasible[seller]
   }
   if (!all(added %in% group[eligible]))
     stop("Each new category needs an available input")
@@ -217,9 +362,13 @@ supply_chain <- function(markets, products, categories = data.frame(),
   if (length(empty))
     stop("No available final product in market without an outside good: ",
          paste(empty, collapse = ", "))
-  for (market in rev(markets_order)) {
-    needed <- eligible & live[buyer] & p$market[buyer] == market
-    live[seller[needed]] <- TRUE
+  if (circular) {
+    live <- .sc_circular_live(live, eligible, seller, buyer)
+  } else {
+    for (market in rev(markets_order)) {
+      needed <- eligible & live[buyer] & p$market[buyer] == market
+      live[seller[needed]] <- TRUE
+    }
   }
   used <- eligible & live[buyer]
   # Preview keeps incomplete terms visible. A simulation requires every
@@ -269,21 +418,16 @@ supply_chain <- function(markets, products, categories = data.frame(),
   if (any(ces != !is.na(e$weight) | ces == !is.na(e$meanval)) ||
       any(e$weight[ces] <= 0))
     stop("Supply exactly a positive CES weight or a Logit meanval")
-  for (i in unique(group[eligible])) {
-    choices <- e[eligible & group == i, ]
-    if ("cournot" %in% choices$conduct &&
-        (sum(choices$conduct == "outside") != 1L ||
-         !all(choices$conduct %in% c("cournot", "outside"))))
-      stop("Cournot sourcing requires exactly one available outside source")
-    .sc_source(g[i, ], choices, .sc_graph_price(choices))
-  }
+  .sc_validate_sources(g, e, group, eligible)
   chain <- structure(list(markets = m, products = p, categories = g, edges = e,
                  order = markets_order, live = p$id[live], used = e$id[used]),
             class = "SupplyChainDAG")
   chain$seed <- previous$seed
+  chain$economy <- previous$economy
   chain$surplus_offset <- previous$surplus_offset
   chain$signed_cost_ids <- previous$signed_cost_ids
   if (estimate) chain$estimate <- TRUE
+  if (circular) chain$circular <- TRUE
   chain
 }
 
@@ -346,4 +490,36 @@ supply_chain <- function(markets, products, categories = data.frame(),
   }
   .sc_graph_build(m, p, g, e, entry, reference_chain, added,
                   check_contracts = check_contracts)
+}
+
+# A registry selector describes conduct and demand. A fitted stand-alone
+# market would also impose its own ownership, costs and deviation payoffs.
+.sc_select_models <- function(markets, models) {
+  m <- .sc_graph_table(markets, .sc_market_fields, "market")
+  ids <- names(models)
+  if (!is.list(models) || !length(models) || is.null(ids) || anyDuplicated(ids) ||
+      !all(ids %in% m$id)) stop("Supply models as a list named by unique market IDs")
+  for (id in ids) {
+    i <- match(id, m$id)
+    spec <- models[[id]]
+    if (identical(spec, "bargain") && is.na(m$size[i])) {
+      demand <- NA_character_
+      supply <- "bargain"
+    } else {
+      if (!inherits(spec, "antitrust_model_spec") || is.na(m$size[i]) ||
+          !identical(spec$variant, "standard") ||
+          !spec$id %in% c("logit::bertrand", "logit_nests::bertrand",
+                          "logit::cournot", "logit::auction2nd") ||
+          !identical(spec$id, paste(spec$demand, spec$conduct, sep = "::")))
+        stop("Unsupported network model for market ", id)
+      demand <- spec$demand
+      supply <- spec$conduct
+    }
+    if ((!is.na(m$demand[i]) && !identical(m$demand[i], demand)) ||
+        (!is.na(m$supply[i]) && m$supply[i] != supply))
+      stop("Model conflicts with market selectors for ", id)
+    m$demand[i] <- demand
+    m$supply[i] <- supply
+  }
+  m
 }
