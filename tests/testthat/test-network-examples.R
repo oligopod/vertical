@@ -21,7 +21,11 @@ test_that("two-tier graphs reproduce the original examples at every solved stage
   # On ARM use R's internal matrix products for the two sensitive fits.
   # The reference was generated independently with vertical 0.3.1.9011.
   arm <- grepl("aarch64|arm64", R.version$arch, ignore.case = TRUE)
-  arm_ref <- dget(test_path("fixtures", "linked-arm-internal.R"))
+  if (arm) {
+    arm_refs <- lapply(c("internal", "ubuntu", "windows"), function(tag)
+      dget(test_path("fixtures", paste0("linked-arm-", tag, ".R"))))
+    arm_matches <- rep(TRUE, length(arm_refs))
+  }
   with_internal <- function(expr) {
     old <- options(matprod = "internal")
     on.exit(options(old))
@@ -58,18 +62,20 @@ test_that("two-tier graphs reproduce the original examples at every solved stage
       q = z$flows, ps = z$product_profits[c(u, d)], shadow = unlist(z$policy$shadowPost))
     if (!x$pre) actual$cv <- CV(object)
     key <- paste(x$j, x$pre)
-    expected <- x$expected
-    if (arm && x$source %in% c("republicSantek", "tempurSealy")) {
-      expected <- arm_ref[[key]]
-      expect_identical(names(expected), names(x$expected))
-    }
+    data_case <- x$source %in% c("republicSantek", "tempurSealy")
     alternate <- if (!arm && x$source == "tempurSealy") openblas[[key]]
     for (name in names(x$expected)) {
       a <- as.numeric(actual[[name]])
       agrees <- function(b) {
         identical(is.na(a), is.na(b)) && all(abs(a - b) < 1e-6, na.rm = TRUE)
       }
-      ok <- agrees(expected[[name]])
+      ok <- agrees(x$expected[[name]])
+      if (arm && data_case) {
+        # A single historical run must explain both cases in their entirety.
+        arm_matches <- arm_matches & vapply(arm_refs, function(run)
+          agrees(run[[key]][[name]]), logical(1))
+        ok <- any(arm_matches)
+      }
       if (!is.null(alternate)) {
         matches <- matches & c(ok, agrees(alternate[[name]]))
         ok <- any(matches)

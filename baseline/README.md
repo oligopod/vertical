@@ -81,3 +81,12 @@ To reproduce `linked-arm-internal.R`, use R 4.5.0 on Debian arm64
 `379fa6c95eb7912bed2bbbe2d36795a0cdfa3aed`. With these historical packages
 installed, run `Rscript baseline/replay-arm.R` from the current repository.
 The script writes the reference to stdout for review.
+
+The Debian reference above is `linked-arm-internal.R`. The hosted runs
+of the same archived packages and replay script use different R builds.
+The Ubuntu and Windows references come from [run 52027019308](https://github.com/oligopod/vertical/actions/runs/52027019308)
+on the isolated validation branch. Ubuntu used the R-universe release
+container on ARM. A separate [Ubuntu ARM replay](https://github.com/oligopod/vertical/actions/runs/52026900151)
+agreed within 1e-12. The Windows run used native ARM R 4.6.2. Preserve
+these complete runs separately. A match cannot switch references between
+Republic–Santek and Tempur Sealy or between stages or fields.
