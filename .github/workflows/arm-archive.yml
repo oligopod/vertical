@@ -1,0 +1,47 @@
+name: Historical ARM calibration
+on:
+  push:
+    branches: [validation/arm-archive]
+permissions:
+  contents: read
+jobs:
+  reference:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04-arm, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: oligopod/antitrust
+          ref: 8b19733e0d981a60c46712fa9e0bbe0224e203f8
+          path: archive/antitrust
+      - uses: actions/checkout@v4
+        with:
+          ref: 379fa6c95eb7912bed2bbbe2d36795a0cdfa3aed
+          path: archive/vertical
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+          r-version: release
+      - name: Install archived packages
+        shell: Rscript {0}
+        run: |
+          print(sessionInfo())
+          install.packages(c("Rdpack","BB","numDeriv","nleqslv","SQUAREM","igraph","MASS"))
+          for (d in c("antitrust","vertical")) {
+            stopifnot(system2(file.path(R.home("bin"), "R"), c("CMD","INSTALL",file.path("archive", d))) == 0)
+          }
+      - name: Record historical outputs
+        shell: Rscript {0}
+        run: |
+          sink("reference.R")
+          source("baseline/replay-arm.R")
+          sink()
+          print(sessionInfo())
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archived-${{ matrix.os }}
+          path: reference.R
