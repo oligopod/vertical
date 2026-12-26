@@ -153,8 +153,13 @@
     stop("Only final markets specify consumer demand or auctions. Input markets use bertrand or bargain.")
   if (any(!is.na(m$demand) & !m$demand %in% c("logit", "logit_nests")))
     stop("Unsupported market demand")
-  if (any(final & !is.na(m$supply) & !m$supply %in% c("bertrand", "auction2nd")))
+  if (any(final & !is.na(m$supply) & !m$supply %in% c("bertrand", "auction2nd", "cournot")))
     stop("Unsupported market supply")
+  if (any(m$supply %in% "cournot")) {
+    if (estimate) stop("Cournot requires supplied demand and cost primitives")
+    if (any(m$supply %in% "cournot" & !m$outside))
+      stop("Final Cournot requires an outside good to identify clearing prices")
+  }
   # Preserve omitted selectors for inference from legacy observations and
   # variant arguments until the estimated graph has been calibrated.
   if (!estimate) {
@@ -237,7 +242,7 @@
 
 supply_chain <- function(markets, products, categories = data.frame(),
                          edges = data.frame(), estimate = FALSE, variant = NULL,
-                         ownerPre = NULL, circular = FALSE) {
+                         ownerPre = NULL, circular = FALSE, models = NULL) {
   if (!is.logical(circular) || length(circular) != 1L || is.na(circular))
     stop("Expected logical circular")
   products <- .network_owners(products, ownerPre)
@@ -246,6 +251,7 @@ supply_chain <- function(markets, products, categories = data.frame(),
     markets <- tables$markets
     edges <- tables$edges
   }
+  if (!is.null(models)) markets <- .sc_select_models(markets, models)
   graph <- .sc_graph_build(markets, products, categories, edges, estimate = estimate,
                            circular = circular)
   if (!is.null(variant)) {
@@ -484,4 +490,36 @@ supply_chain <- function(markets, products, categories = data.frame(),
   }
   .sc_graph_build(m, p, g, e, entry, reference_chain, added,
                   check_contracts = check_contracts)
+}
+
+# A registry selector describes conduct and demand. A fitted stand-alone
+# market would also impose its own ownership, costs and deviation payoffs.
+.sc_select_models <- function(markets, models) {
+  m <- .sc_graph_table(markets, .sc_market_fields, "market")
+  ids <- names(models)
+  if (!is.list(models) || !length(models) || is.null(ids) || anyDuplicated(ids) ||
+      !all(ids %in% m$id)) stop("Supply models as a list named by unique market IDs")
+  for (id in ids) {
+    i <- match(id, m$id)
+    spec <- models[[id]]
+    if (identical(spec, "bargain") && is.na(m$size[i])) {
+      demand <- NA_character_
+      supply <- "bargain"
+    } else {
+      if (!inherits(spec, "antitrust_model_spec") || is.na(m$size[i]) ||
+          !identical(spec$variant, "standard") ||
+          !spec$id %in% c("logit::bertrand", "logit_nests::bertrand",
+                          "logit::cournot", "logit::auction2nd") ||
+          !identical(spec$id, paste(spec$demand, spec$conduct, sep = "::")))
+        stop("Unsupported network model for market ", id)
+      demand <- spec$demand
+      supply <- spec$conduct
+    }
+    if ((!is.na(m$demand[i]) && !identical(m$demand[i], demand)) ||
+        (!is.na(m$supply[i]) && m$supply[i] != supply))
+      stop("Model conflicts with market selectors for ", id)
+    m$demand[i] <- demand
+    m$supply[i] <- supply
+  }
+  m
 }

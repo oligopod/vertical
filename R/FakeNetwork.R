@@ -117,7 +117,9 @@ fake_network <- function(markets = NULL, n_firms = 3L, n_products = 1L,
       if (!m$outside[i]) firm_share <- firm_share / sum(s)
       price <- unit[a]
       if (!m$supply[i] %in% "auction2nd") {
-        price <- price + 1 / (m$alpha[i] * (1 - firm_share))
+        # Each generated nest belongs entirely to one owner.
+        markup <- if (m$supply[i] %in% "cournot") 1 + firm_share / outside else 1 / (1 - firm_share)
+        price <- price + markup / m$alpha[i]
         p$price[a] <- price
       }
       p$delta[a] <- log(s / outside) + m$alpha[i] * price

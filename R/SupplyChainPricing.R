@@ -149,6 +149,8 @@
   index <- layout$index
   bilateral <- layout$bilateral
   by_market <- layout$by_market
+  quantity_markets <- intersect(names(by_market), m$id[m$supply %in% "cournot"])
+  quantity <- match(unlist(by_market[quantity_markets], use.names = FALSE), retail)
   buyers <- layout$buyers
   upstream <- layout$upstream
   z0 <- stats::setNames(c(p$price[retail], e$price[c(first, negotiated)]), ids)
@@ -310,7 +312,14 @@
         result <- .market_bertrand(price[i], p$delta[i], m$alpha[b], m$size[b],
                                     m$outside[b], if (nested) p$nest[i],
                                     if (nested) p$sigma[i])
-        if (!profits_only) for (r in seq_along(i)) dy[[i[r]]] <- result$dq[r, ]
+        if (!profits_only && market %in% quantity_markets) {
+          # Use prices as root coordinates, quantities as strategic controls.
+          inverse <- .sc_inverse_final(result$q, p[i, ], m[b, ], slopes = TRUE)
+          for (r in seq_along(i)) {
+            dy[[i[r]]][r] <- 1
+            dp[[i[r]]] <- inverse[r, ]
+          }
+        } else if (!profits_only) for (r in seq_along(i)) dy[[i[r]]] <- result$dq[r, ]
       }
       y[i] <- result$q
       surplus[market] <- result$surplus
@@ -407,7 +416,11 @@
         }
       }
     }
+    # For Cournot, y * dp is already included in seller. Its gradient
+    # is a marginal profit per unit, requiring no volume normalization.
     gradient <- stats::setNames(volume + seller, ids)
+    gradient[quantity] <- seller[quantity]
+    volume[quantity] <- 1
     state <- list(quantities = q, flows = x, final = y, product_profits = profit,
          profits = profits,
          surplus = surplus, delivered = stats::setNames(d[used], e$id[used]),
@@ -452,9 +465,15 @@
                             supplier_fallback = 0, buyer_fallback = 0)
       for (i in seq_along(fallback)) {
         other <- fallback[[i]]
-        # All surviving prices stay fixed, including other negotiated prices.
+        # Freeze surviving strategies. A lost product changes the clearing
+        # prices of its Cournot rivals, even though their sales stay fixed.
+        terms <- state$prices[names(other$start)]
+        for (j in other$quantity_markets) {
+          market <- m[match(p$market[j[1]], m$id), ]
+          terms[match(j, other$retail)] <- .sc_inverse_final(state$final[j], p[j, ], market)
+        }
         pi0 <- tryCatch(
-          other$account(state$prices[names(other$start)], state$payments, profits_only = TRUE),
+          other$account(terms, state$payments, profits_only = TRUE),
           error = function(err) stop("Disagreement on ", parties$id[i], ": ",
                                     conditionMessage(err), call. = FALSE))
         parties$supplier_fallback[i] <- pi0[[parties$supplier[i]]]
@@ -526,6 +545,8 @@
   reduced <- if (!is.null(blocks) && certify && !length(auction))
     function(fit) .sc_reduced_trials(chain, layout, groups, fit, source_plan)
   list(layout = layout, evaluate = evaluate, account = account, local_trials = local_trials,
+       quantity = quantity, quantity_markets = by_market[quantity_markets],
+       products = p, markets = m,
        reduced_trials = reduced, source_plan = source_plan, delivered_row = delivered_row,
        start = z0, owner = owner, groups = groups,
        index = index, retail = retail, auction = auction, quotes = quotes, negotiated = negotiated,
@@ -593,10 +614,23 @@ chain_flows <- function(spec) {
 
 .sc_checks <- function(game, fit, gain_tol) {
   z <- fit$prices
+  qty <- game$quantity
+  limits <- rep(Inf, length(z))
+  if (length(qty)) {
+    z[qty] <- fit$final[game$retail[qty]]
+    names(z)[qty] <- paste0("quantity:", game$products$id[game$retail[qty]])
+    clearing <- lapply(game$quantity_markets, function(i) {
+      p <- game$products[i, ]
+      m <- game$markets[match(p$market[1], game$markets$id), ]
+      k <- match(i, game$retail)
+      limits[k] <<- z[k] + (m$size - sum(z[k]))
+      list(k = k, p = p, m = m)
+    })
+  }
   unilateral <- setdiff(seq_along(z), game$bilateral)
   portfolios <- split(unilateral, game$owner[unilateral])
-  probes <- game$local_trials(fit)
-  if (!is.null(game$reduced_trials) && length(portfolios) &&
+  probes <- if (length(qty)) function(i) NULL else game$local_trials(fit)
+  if (!length(qty) && !is.null(game$reduced_trials) && length(portfolios) &&
       all(fit$productivity$rcond > 1e-8) && all(fit$productivity$margin > 1e-8))
     probes <- game$reduced_trials(fit)
   deviations <- lapply(names(portfolios), function(firm) {
@@ -609,6 +643,12 @@ chain_flows <- function(spec) {
       if (is.null(point)) {
         new <- z
         new[idx] <- values
+        if (length(qty)) for (block in clearing) {
+          k <- block$k
+          # A joint portfolio probe can exceed the available market.
+          if (sum(new[k]) >= block$m$size) return(rep(NA_real_, length(idx)))
+          new[k] <- .sc_inverse_final(new[k], block$p, block$m)
+        }
         state <- game$account(new, full = FALSE)
         gain <- state$profits[[firm]] - base
         gradient <- state$gradient[idx]
@@ -625,7 +665,7 @@ chain_flows <- function(spec) {
     hessian <- matrix(0, length(idx), length(idx))
     for (j in seq_along(idx)) {
       values <- z[idx]
-      step <- values[j] * 1e-5
+      step <- min(values[j], limits[idx[j]] - values[j]) * 1e-5
       values[j] <- values[j] + step
       high <- trial(values)
       values[j] <- values[j] - 2 * step
@@ -636,7 +676,9 @@ chain_flows <- function(spec) {
         values[j] <- w
         trial(values)[j]
       }
-      grid <- sort(unique(c(z[idx[j]], .sc_trials(game, fit, idx[j]))))
+      grid <- if (idx[j] %in% qty) {
+        sort(unique(c(z[idx[j]], limits[idx[j]] * c(1e-5, .1, .25, .5, .75, .9, .99999))))
+      } else sort(unique(c(z[idx[j]], .sc_trials(game, fit, idx[j]))))
       slope <- vapply(grid, gradient_at, numeric(1))
       left <- seq_len(length(grid) - 1L)
       peaks <- left[slope[left] > 0 & slope[left + 1L] < 0]
@@ -689,7 +731,10 @@ chain_flows <- function(spec) {
   evaluations <- 0L
   residual <- function(log_prices) {
     evaluations <<- evaluations + 1L
-    evaluate(exp(log_prices), full = FALSE)$residual
+    f <- evaluate(exp(log_prices), full = FALSE)$residual
+    # Positive marginal profit calls for more output (lower clearing price).
+    if (solver == "fixed_point") f[game$quantity] <- -f[game$quantity]
+    f
   }
   errors <- character()
   # Apply the full economic acceptance tests to each candidate. A rejected
