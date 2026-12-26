@@ -1,3 +1,17 @@
+# vertical 0.3.1.9026
+
+- Choose conduct by market with the optional `models` list in
+  `supply_chain()`. Supported `antitrust::model_spec()` selections include
+  Logit Bertrand, Cournot and second-score auctions, and nested Logit
+  Bertrand. Use `"bargain"` for bilateral input contracts.
+- Final markets can use simultaneous Cournot with supplied Logit or nested
+  Logit demand and an outside good. Set `supply = "cournot"` on the market.
+  Surviving firms keep their quantities fixed during a rival's deviation
+  or a failed negotiation. Upstream Cournot remains conditional.
+- The mixed-market vignette compares pricing and quantity competition.
+  The new quality-mix vignette uses product exit to calculate how much
+  each camera maker would pay to keep its premium model after a sensor merger.
+
 # vertical 0.3.1.9025
 
 - Large circular networks share equivalent CES and Logit sourcing
