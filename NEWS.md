@@ -1,3 +1,9 @@
+# vertical 0.3.1.9027
+
+- Compare labor and product market overlap in five employer networks with
+  `laborNetworks`. Explore how two TVA plants respond to a common coal
+  supplier price change with `coalPower` and 2023 EIA receipts.
+
 # vertical 0.3.1.9026
 
 - Choose conduct by market with the optional `models` list in

@@ -128,3 +128,97 @@
 #' mix <- c(0.25, 0.40, 0.55)
 #' data.frame(mix, t(vapply(mix, rrc, numeric(2))))
 "tempurSealy"
+
+#' Mergers across labor and product markets
+#'
+#' Five illustrative networks separate competition for workers from
+#' competition for customers. Firms F1 and F2 are the proposed merging parties.
+#'
+#' In both, firms hire and sell in one region. In labor_only, firms F1
+#' and F2 hire locally but sell in separate product markets. In product_only,
+#' all firms sell together and each hires in just one of two regions, with
+#' F1 and F2 in different regions. In asymmetric, only F1 hires locally.
+#' In parties_single_home, F1 and F2 hire in different regions and the three
+#' rivals hire in both. Each establishment sells a distinct product.
+#'
+#' The first two layouts use hospital benchmarks. The third uses Colombian
+#' manufacturing benchmarks. The last two reuse the both benchmark.
+#' Establishments start with one worker and one unit of output. Divide
+#' employment and sales equally within each market after reserving 52 percent
+#' of employment and the indicated fraction of sales for outside options.
+#' Wages and margins are normalized by the reference price. Logit price
+#' sensitivity matches the reference margin at the mean owner share across
+#' establishments. Each owner's combined share determines its markup.
+#'
+#' The supply chain holds wages fixed. Use sc_labor separately to measure
+#' recaptured product profits and lost job alternatives at fixed prices,
+#' shares and wages. Neither calculation solves the joint wage bargain.
+#' All establishment assignments and shares are illustrative.
+#'
+#' @format A list with two elements. The anchors table reports separate medians
+#' of price, unit margin and wage in 100,000 US dollars per worker, the
+#' product outside share and the displacement probability. Each entry in
+#' cases contains a jobs table for sc_labor followed by the markets, products,
+#' categories and edges tables for supply_chain.
+#' @source Hosken, Larson-Koester and Taragin, Labor and Product Market Effects
+#' of Mergers. Market configurations and replication summary tables for
+#' 2006 US hospitals and 1991 Colombian manufacturing.
+#' @examples
+#' x <- laborNetworks$cases$labor_only
+#' jobs <- x$jobs
+#' jobs$owner[jobs$owner == "F2"] <- "F1"
+#' sc_labor(jobs, "J1", displacement = .12)
+#'
+#' # In the asymmetric case F2 owns two establishments.
+#' x <- laborNetworks$cases$asymmetric
+#' fit <- specify_model(do.call(supply_chain, x[-1]))
+#' ids <- x$jobs$id[x$jobs$owner == "F2"]
+#' deal <- counterfactual(ownership = setNames(rep("F1", length(ids)), ids))
+#' post <- vertical::simulate(fit, deal)
+#' chain_state(post)$prices
+"laborNetworks"
+
+#' Coal procurement at two Tennessee Valley Authority plants
+#'
+#' Six suppliers deliver coal to Kingston and Shawnee. Three serve
+#' both plants. Compare how a change in a shared supplier's delivered price
+#' affects each plant's fuel bill at the 2023 generation mix.
+#'
+#' Multiply each delivery's tonnage by its heat content, then multiply
+#' by its fuel cost in cents per MMBtu and divide by 100. Aggregate heat
+#' and expenditure separately by plant and supplier. Annual purchases can
+#' differ from coal burned because of inventories.
+#'
+#' For each elasticity (1.1, 2 or 5), CES weights are proportional to
+#' expenditure shares times delivered prices raised to the elasticity minus
+#' one. The requirement matches annual procurement expenditure per MWh
+#' divided by the CES price index. The load product takes the two plants'
+#' outputs in fixed proportions. Its trial price, demand and internal prices
+#' are normalizations that hold generation fixed in chain_flows. Replace
+#' the delivered quotes without recalibrating the weights.
+#'
+#' Use this example for conditional sourcing. Supplier margins, dispatch
+#' behavior and retail demand are unspecified. A strategic price equilibrium
+#' would require additional assumptions.
+#'
+#' @format A list with receipts, generation and cases. The nine receipts rows
+#' identify each plant, supplier and edge. Heat received (heat) is in MMBtu,
+#' dollars is total delivered cost, price is dollars per MMBtu and share is
+#' the fraction of plant coal expenditure. The generation table gives plant
+#' IDs and coal-fired net generation (plantMWh). Each case contains four
+#' tables ready for supply_chain, keyed by the assumed CES elasticity.
+#' @source US Energy Information Administration, Form EIA-923, 2023 final
+#' revision, pages 1 and 5 of the schedules 2 through 5 workbook, plants
+#' 3407 and 1379, operator 18642.
+#' \url{https://www.eia.gov/electricity/data/eia923/archive/xls/f923_2023.zip}
+#' @examples
+#' d <- coalPower$receipts
+#' bill <- function(x, increase) {
+#'   i <- match(d$edge, x$edges$id)
+#'   x$edges$price[i] <- d$price * (1 + increase * startsWith(d$supplier, "NAVAJO "))
+#'   f <- chain_flows(do.call(supply_chain, x))
+#'   tapply(f$flows[d$edge] * x$edges$price[i], d$plant, sum)
+#' }
+#' # Percentage changes in plant coal bills for a ten percent quote increase.
+#' sapply(coalPower$cases, function(x) 100 * (bill(x, .10) / bill(x, 0) - 1))
+"coalPower"

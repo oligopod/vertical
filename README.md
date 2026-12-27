@@ -50,6 +50,31 @@ with `ownership_table(fit, proposal)` and inspect the final holdings with
 serving nested Logit retailers and a second-score procurement auction.
 Both markets retain their models when an input contract disappears.
 
+## Labor markets and electricity supply
+
+Two hospitals can hire from the same pool of nurses while serving different
+patients. In `?laborNetworks`, compare five patterns of competition for
+workers and customers. The examples use illustrative shares and normalized
+industry medians.
+
+```r
+jobs <- laborNetworks$cases$labor_only$jobs
+jobs$owner[jobs$owner == "F2"] <- "F1"
+sc_labor(jobs, "J1", displacement = .12)
+```
+
+Kingston and Shawnee buy coal from three common suppliers. See `?coalPower`
+to raise one supplier's delivered quotes at both plants and compare fuel
+bills under three substitution elasticities. The baseline matches 2023
+EIA receipts and holds coal-fired generation fixed.
+
+```r
+x <- coalPower$cases[["2"]]
+flows <- chain_flows(do.call(supply_chain, x))
+d <- coalPower$receipts
+data.frame(d, fitted_heat = unname(flows$flows[d$edge]))
+```
+
 ## Synthetic production networks
 
 Supply a matrix with suppliers in rows and buyers in columns. Here each
