@@ -40,16 +40,15 @@ Wages and margins are normalized by the reference price. Logit price
 sensitivity matches the reference margin at the mean owner share across
 establishments. Each owner's combined share determines its markup.
 
-The supply chain holds wages fixed. Use sc_labor separately to measure
-recaptured product profits and lost job alternatives at fixed prices,
-shares and wages. Neither calculation solves the joint wage bargain.
+Use sc_labor_bargain to negotiate wages. Set update = FALSE to
+hold alternative earnings fixed while wages adjust. Pass the original
+supply chain to specify_model to hold wages themselves fixed.
 All establishment assignments and shares are illustrative.
 }
 \examples{
 x <- laborNetworks$cases$labor_only
-jobs <- x$jobs
-jobs$owner[jobs$owner == "F2"] <- "F1"
-sc_labor(jobs, "J1", displacement = .12)
+post <- sc_labor_bargain(x, c(J2 = "F1"), .88 * x$jobs$wage)
+100 * (post$jobs$wage / x$jobs$wage - 1)
 
 # In the asymmetric case F2 owns two establishments.
 x <- laborNetworks$cases$asymmetric

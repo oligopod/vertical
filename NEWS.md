@@ -1,3 +1,8 @@
+# vertical 0.3.1.9029
+
+- Use `sc_labor_bargain()` with `laborNetworks` to compare negotiated wages
+  and retail prices under fixed or updated worker alternatives.
+
 # vertical 0.3.1.9028
 
 - Two-tier Logit Bertrand calibration now solves for each bargaining pool's
