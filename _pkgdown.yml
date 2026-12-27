@@ -56,6 +56,7 @@ reference:
   - tvaGrid
   - cableTV
   - softDrinks
+  - paperEnergy
 - title: Fit and inspect a supply chain
   contents:
   - fake_network

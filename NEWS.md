@@ -1,3 +1,8 @@
+# vertical 0.3.1.9032
+
+- Use `paperEnergy` to compare the effects of gas prices on paper mills
+  through direct purchases and negotiated electricity contracts.
+
 # vertical 0.3.1.9031
 
 - Reproduce the historical bargaining optimizer on Linux x86-64 across
