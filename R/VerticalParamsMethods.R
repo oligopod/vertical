@@ -192,77 +192,105 @@ setMethod(
       }
       if (!is.null(nests)) parmStart[1] <- 1
 
-      minD <- function(theta, markups = FALSE) {
-        b <- theta[-1][id]
-        b[integrated] <- 1
-        weight <- (1 - b) / b
-        if (analytic) {
-          scale <- if (is.null(nests)) -1 / theta[1] else -theta[1] / alphaStart
-          md <- scale * unit - correction
-          share_error <- NULL
-        } else {
-          # Auctions and exceptional flat normalizations need predicted shares.
-          down@ownerPre <- od
-          down@slopes <- list(alpha = theta[1], meanval = utility - theta[1] * price_gap,
-                              sigma = sigma)
-          md <- calcMargins(down, TRUE, level = TRUE)
-          if (!is2nd) md <- md - correction
-          share_error <- sharesDown - calcShares(down, TRUE)
+      profile <- down@control.slopes[["profile"]]
+      if (!is.null(profile) && (!is.logical(profile) || length(profile) != 1L || is.na(profile)))
+        stop("control.slopes$profile must be TRUE or FALSE")
+      if (analytic && !identical(profile, FALSE)) {
+        # For flat demand each diversion row is the corresponding
+        # Jacobian row divided by -(1-s_i). The integration correction
+        # therefore cancels buyer_up on every external contract.
+        z0 <- if (is.null(nests)) numeric(nprods) else
+          buyer_up - drop(buyer_down %*% correction)
+        z1 <- drop(buyer_down %*% unit)
+        z0[integrated] <- z1[integrated] <- 0
+        limits <- c(1e-9, 1e9)
+        if (!is.null(nests)) {
+          start_scale <- -1 / alphaStart
+          if (!is.finite(start_scale) || start_scale <= 0)
+            start_scale <- stats::median(marginsDown[observed & marginsDown > 0])
+          limits <- limits * start_scale
         }
-        if (markups) return(md)
-        if (is2nd) {
-          # Preserve auction objective evaluation order. Its fitted weights
-          # are sensitive to rounding in the numerical gradient.
-          a <- ou - buyer * weight
-          d <- od * (1 - b) / b - seller
-          bargaining <- drop((a * div) %*% marginsUp - (d * div) %*% md)
-        } else {
-          bargaining <- fixed_up - weight * buyer_up -
-            weight * drop(buyer_down %*% md) + drop(seller_down %*% md)
+        maxit <- down@control.slopes[["maxit"]]
+        fit <- .vertical_profile(unit[observed], (marginsDown + correction)[observed],
+          fixed_up - drop(seller_down %*% correction), drop(seller_down %*% unit),
+          z0, z1, id, limits, if (is.null(maxit)) 1500L else maxit)
+        alphaOpt <- -1 / fit$t
+        bOpt <- fit$b
+        mu <- marginsUp
+        md <- fit$t * unit - correction
+      } else {
+        minD <- function(theta, markups = FALSE) {
+          b <- theta[-1][id]
+          b[integrated] <- 1
+          weight <- (1 - b) / b
+          if (analytic) {
+            scale <- if (is.null(nests)) -1 / theta[1] else -theta[1] / alphaStart
+            md <- scale * unit - correction
+            share_error <- NULL
+          } else {
+            # Auctions and exceptional flat normalizations need predicted shares.
+            down@ownerPre <- od
+            down@slopes <- list(alpha = theta[1], meanval = utility - theta[1] * price_gap,
+                                sigma = sigma)
+            md <- calcMargins(down, TRUE, level = TRUE)
+            if (!is2nd) md <- md - correction
+            share_error <- sharesDown - calcShares(down, TRUE)
+          }
+          if (markups) return(md)
+          if (is2nd) {
+            # Preserve auction objective evaluation order. Its fitted weights
+            # are sensitive to rounding in the numerical gradient.
+            a <- ou - buyer * weight
+            d <- od * (1 - b) / b - seller
+            bargaining <- drop((a * div) %*% marginsUp - (d * div) %*% md)
+          } else {
+            bargaining <- fixed_up - weight * buyer_up -
+              weight * drop(buyer_down %*% md) + drop(seller_down %*% md)
+          }
+          residual <- c(bargaining, (marginsDown - md)[observed], share_error)
+          if (any(!is.finite(c(residual, md))))
+            stop("Nonfinite calibration residual. Check margins, prices and demand.")
+          sum(residual^2)
         }
-        residual <- c(bargaining, (marginsDown - md)[observed], share_error)
-        if (any(!is.finite(c(residual, md))))
-          stop("Nonfinite calibration residual. Check margins, prices and demand.")
-        sum(residual^2)
-      }
 
-      lowerB <- rep(0.01, length(parmStart))
-      lowerB[1] <- -1e9
-      upperB <- rep(0.99, length(parmStart))
-      upperB[1] <- -1e-9
-      if (!is.null(nests)) {
-        lowerB[1] <- 1e-9
-        upperB[1] <- 1e9
-      }
-      thetaOpt <- BB::BBoptim(
-        parmStart, minD, lower = lowerB, upper = upperB,
-        control = object@control.slopes, quiet = TRUE
-      )
-      if (thetaOpt$convergence != 0) {
-        warning("Calibration routine may not have converged. Optimizer Reports:\n\t",
-          thetaOpt$message)
-      }
+        lowerB <- rep(0.01, length(parmStart))
+        lowerB[1] <- -1e9
+        upperB <- rep(0.99, length(parmStart))
+        upperB[1] <- -1e-9
+        if (!is.null(nests)) {
+          lowerB[1] <- 1e-9
+          upperB[1] <- 1e9
+        }
+        thetaOpt <- BB::BBoptim(
+          parmStart, minD, lower = lowerB, upper = upperB,
+          control = object@control.slopes, quiet = TRUE
+        )
+        if (thetaOpt$convergence != 0) {
+          warning("Calibration routine may not have converged. Optimizer Reports:\n\t",
+            thetaOpt$message)
+        }
 
-      alphaOpt <- if (is.null(nests)) thetaOpt$par[1] else alphaStart / thetaOpt$par[1]
-      bOpt <- thetaOpt$par[-1]
-      mu <- marginsUp
-      md <- minD(thetaOpt$par, markups = TRUE)
-      # For fixed demand the same objective is quadratic in each pool's
-      # odds. A small link can otherwise leave the optimizer at its start.
-      # Keep the share weights in the original objective.
-      y <- fixed_up + drop(seller_down %*% md)
-      z <- buyer_up + drop(buyer_down %*% md)
-      z[integrated] <- 0
-      cross <- rowsum(cbind(y * z, z * z), id)
-      use <- cross[, 2] > 0
-      odds <- pmin(99, pmax(1 / 99, cross[use, 1] / cross[use, 2]))
-      # Keep historical solutions within optimizer precision. Compare in
-      # dimensionless weights since absolute markup errors depend on currency.
-      candidate <- 1 / (1 + odds)
-      factr <- object@control.slopes$factr
-      if (is.null(factr)) factr <- 1e7
-      refine <- abs(candidate - bOpt[use]) > sqrt(factr * .Machine$double.eps)
-      bOpt[which(use)[refine]] <- candidate[refine]
+        alphaOpt <- if (is.null(nests)) thetaOpt$par[1] else alphaStart / thetaOpt$par[1]
+        bOpt <- thetaOpt$par[-1]
+        mu <- marginsUp
+        md <- minD(thetaOpt$par, markups = TRUE)
+        # For fixed demand the same objective is quadratic in each pool's
+        # odds. A small link can otherwise leave the optimizer at its start.
+        # Keep the share weights in the original objective.
+        y <- fixed_up + drop(seller_down %*% md)
+        z <- buyer_up + drop(buyer_down %*% md)
+        z[integrated] <- 0
+        cross <- rowsum(cbind(y * z, z * z), id)
+        use <- cross[, 2] > 0
+        odds <- pmin(99, pmax(1 / 99, cross[use, 1] / cross[use, 2]))
+        # Keep historical solutions within optimizer precision. Compare in
+        # dimensionless weights since absolute markup errors depend on currency.
+        candidate <- 1 / (1 + odds)
+        factr <- object@control.slopes$factr
+        if (is.null(factr)) factr <- 1e7
+        refine <- abs(candidate - bOpt[use]) > sqrt(factr * .Machine$double.eps)
+        bOpt[which(use)[refine]] <- candidate[refine]
+      }
     }
     mvalOpt <- utility - alphaOpt * price_gap
     # Keep the original pool separate from the effective weight of an

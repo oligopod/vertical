@@ -72,8 +72,9 @@ fixture_auction <- function(expr) {
   result
 }
 
-vertical_make_case <- function(case) {
-  build <- function() fixture_costs(do.call(vertical.barg, vertical_case_args(case)))
+vertical_make_case <- function(case, profile = TRUE) {
+  build <- function() fixture_costs(do.call(vertical.barg, c(vertical_case_args(case),
+    list(control.slopes = list(profile = profile)))))
   if (case == "second_score") fixture_auction(build()) else build()
 }
 
@@ -81,14 +82,15 @@ vertical_make_case <- function(case) {
 # request fresh construction and never populate the shared cache.
 vertical_calibrate <- local({
   cache <- new.env(parent = emptyenv())
-  function(case = "flat_vertical", chain_level = "full", fresh = FALSE) {
+  function(case = "flat_vertical", chain_level = "full", fresh = FALSE, profile = TRUE) {
     case <- match.arg(case, c("flat_vertical", "nested_bertrand", "second_score"))
-    key <- paste(case, chain_level)
+    key <- paste(case, chain_level, profile)
     if (!fresh && !is.null(cache[[key]])) return(cache[[key]])
     x <- vertical_inputs()
     args <- list(
       demand = if (identical(case, "nested_bertrand")) "logit_nests" else "logit",
       conduct = "vertical_bargaining",
+      control.slopes = list(profile = profile),
       prices = x$prices_down,
       shares = x$shares_down,
       margins = x$margins_down,
@@ -191,7 +193,7 @@ vertical_expect_fixture <- function(case, compare_flags = TRUE,
                                     compare_summary = TRUE,
                                     summary_tolerance = 1e-4) {
   expected <- vertical_fixture[[case]]
-  fit <- vertical_make_case(case)
+  fit <- vertical_make_case(case, profile = FALSE)
 
   testthat::expect_equal(class(fit)[[1L]], expected$class)
   testthat::expect_equal(fit@supplyDown, expected$flags$supplyDown)

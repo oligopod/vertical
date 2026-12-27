@@ -1,3 +1,11 @@
+# vertical 0.3.1.9028
+
+- Two-tier Logit Bertrand calibration now solves for each bargaining pool's
+  weight at every trial demand slope. Both sets of equations determine the
+  fitted slope. Estimates and counterfactuals can change slightly. Use
+  `control.slopes = list(profile = FALSE)` to replay the historical optimizer.
+  This also applies to nested Logit with supplied nest scales.
+
 # vertical 0.3.1.9027
 
 - Compare labor and product market overlap in five employer networks with

@@ -91,7 +91,8 @@ test_that("partial equilibria match the archived pre-extraction market", {
   for (tier in c("retailer", "wholesaler")) {
     expect_warning(
       expect_warning(fit <- calibrate(graph$spec, graph$observations,
-        chain_level = tier, priceOutside = vertical_inputs()$price_outside),
+        chain_level = tier, control.slopes = list(profile = FALSE),
+        priceOutside = vertical_inputs()$price_outside),
         "Negative downstream marginal costs.*e1,e2"),
       "Negative marginal costs.*e1,e2")
     result <- simulate(fit, counterfactual(ownership = list(up = rep("U1", 4))))
