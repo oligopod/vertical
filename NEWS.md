@@ -1,3 +1,8 @@
+# vertical 0.3.1.9033
+
+- Use `spatialBeef` to reconstruct local cattle procurement markets and
+  compare bids under common and independent plant ownership.
+
 # vertical 0.3.1.9032
 
 - Use `paperEnergy` to compare the effects of gas prices on paper mills
