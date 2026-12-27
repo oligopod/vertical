@@ -108,7 +108,8 @@ bargaining uses implied downstream markups. A policy simulation uses
 realized downstream profit at fixed retail prices, so the two can
 differ even at zero tariffs and unrestricted quotas.}
 
-\item{control.slopes, control.equ}{Optimizer controls.}
+\item{control.slopes, control.equ}{Optimizer controls.
+See \code{\link[=calibrate]{calibrate()}} for profiled bargaining weights and historical replay.}
 
 \item{labels}{Product labels.}
 

@@ -78,6 +78,7 @@
 #'   be at physical cost. Use `NA` for their supplier margins. [checkEquilibrium()] tests the
 #'   selected equations and does not establish optimality or calibration fit.
 #' @param control.slopes,control.equ Optimizer controls.
+#'   See [calibrate()] for profiled bargaining weights and historical replay.
 #' @param labels Product labels.
 #' @param ... Reserved. Additional arguments are rejected.
 #' @details Nested calibration inverts shares at each candidate scale.

@@ -2,7 +2,7 @@ test_that("full-chain Bertrand solves use direct equations and precomputed marku
   linear <- vertical:::.vertical_solve_linear
   foc <- vertical:::.vertical_foc
   attempt <- vertical:::.vertical_solver_attempt
-  optim <- BB::BBoptim
+  optim <- vertical:::.vertical_profile
   # Count linear solves only inside the repeated numerical work. Calibration
   # setup and the independent residual check may still solve linear systems.
   testthat::local_mocked_bindings(
@@ -20,12 +20,12 @@ test_that("full-chain Bertrand solves use direct equations and precomputed marku
       pricing <<- pricing + solves - before
       result
     }, .package = "vertical")
-  testthat::local_mocked_bindings(BBoptim = function(...) {
+  testthat::local_mocked_bindings(.vertical_profile = function(...) {
     before <- solves
     result <- optim(...)
     calibration <<- solves - before
     result
-  }, .package = "BB")
+  }, .package = "vertical")
 
   for (case in c("flat_vertical", "nested_bertrand")) {
     solves <- evaluations <- pricing <- 0L

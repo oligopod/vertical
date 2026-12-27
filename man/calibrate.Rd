@@ -58,6 +58,16 @@ Observed and recovered margins are in currency units. Supplier and
 retailer gains use the calibration inputs per lost unit. The residual
 subtracts retailer gain times (1 - weight) / weight from supplier gain.
 Compare this discrepancy with the separate equilibrium check at fitted costs.
+With complete negotiated supplier margins and Logit Bertrand demand
+(including supplied nest scales), calibration minimizes the joint sum of
+squared retail and bargaining residuals. At each trial demand slope it
+solves analytically for each bargaining pool's retailer weight, bounded
+between 0.01 and 0.99. A pool with zero exposure uses 0.5 by convention.
+For nested demand, \code{control.slopes$maxit} limits interval subdivisions
+(default 1500). Calibration stops if the loss bound cannot be verified.
+Use \code{control.slopes = list(profile = FALSE)} to reproduce the historical
+numerical optimizer. Auctions, estimated nest scales and missing negotiated
+supplier margins retain their existing methods.
 With missing negotiated margins, \code{fit@diagnostics$sparse} records
 observed and fitted unit markups, scaled residuals, Jacobian rank and
 conditioning, and binding bounds. Local identification does not imply

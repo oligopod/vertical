@@ -61,7 +61,7 @@ test_that("both vertical routes reject malformed costs before solving any step",
 })
 
 test_that("vertical sequential simulation and resume preserve baseline fixtures", {
-  fit <- vertical_calibrate()
+  fit <- vertical_calibrate(profile = FALSE)
   x <- vertical_inputs()
   cf <- counterfactual(ownership = list(
     up = rep("U1", 4L), down = x$owner_pre_down
