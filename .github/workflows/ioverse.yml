@@ -34,5 +34,5 @@ jobs:
       # Exercise both providers before they reach R-universe.
       extras: >-
         ${{ github.event.pull_request.number == 13
-            && 'github::oligopod/antitrust@7dfc49f818a3fa19d1dac76888ecd36e9d73c5eb, github::oligopod/coordination@7e25d9cafddd688588ce77671c44bb97c0ef91a3'
+            && 'github::oligopod/antitrust@08e45b8789492c25aa32fdbbeaa2074e09ee7057, github::oligopod/coordination@d9c0b37418d6fbdf39c6554bbbb0a4e31b1ba8fc'
             || '' }}

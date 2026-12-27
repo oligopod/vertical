@@ -50,3 +50,39 @@ test_that("generated CES markets with intermediate purchases solve jointly", {
     expect_gt(CV(result), 0)
   }
 })
+
+test_that("CV includes a new consumer market even when CES enters in a later step", {
+  p <- data.frame(id = c("a", "b"), market = "old", owner = c("A", "B"),
+                  cost = 1, price = 2, delta = 0)
+  entry <- transform(p, id = c("c", "d"), market = "new", owner = c("C", "D"))
+  for (demand in c("logit", "ces")) {
+    m <- data.frame(id = "old", size = 100, alpha = if (demand == "ces") 3 else 1,
+                    demand = demand)
+    fit <- specify_model(supply_chain(m, p))
+    new <- data.frame(id = "new", size = 60, alpha = 3, demand = "ces")
+    result <- simulate(fit, chain_change(add_markets = new, add_products = entry))
+    prices <- calcPrices(result, pre = FALSE, market = "new")
+    # The outside good alone has price index one before entry.
+    index <- (1 + sum(prices^-2))^(-1 / 2)
+    expect_equal(CV(result), 60 * (index - 1), tolerance = 1e-6)
+  }
+})
+
+test_that("dormant contracts do not exclude the CES outside good from shares", {
+  m <- data.frame(id = c("parts", "shop"), size = 100, alpha = c(3, 1),
+                  demand = c("ces", "logit"))
+  p <- data.frame(id = letters[1:4], market = rep(m$id, each = 2), owner = LETTERS[1:4],
+                  cost = 1, price = 2, delta = 0)
+  g <- data.frame(product = "c", category = "part", model = "ces", elasticity = 3)
+  e <- data.frame(id = "ac", input = "a", output = "c", category = "part",
+                  conduct = "outside", weight = 1, price = 1)
+  fit <- specify_model(supply_chain(m, p, g, e))
+  result <- simulate(fit, counterfactual(exit = "c"))
+  for (revenue in c(FALSE, TRUE)) {
+    shares <- calcShares(result, pre = FALSE, market = "parts", revenue = revenue)
+    expect_equal(shares[["ac"]], 0)
+    expect_lt(sum(shares), 1)
+    expect_equal(sum((100 * shares)^2), hhi(result, pre = FALSE, market = "parts",
+                                            revenue = revenue, insideonly = FALSE))
+  }
+})

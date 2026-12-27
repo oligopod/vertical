@@ -595,7 +595,10 @@ supply_chain <- function(markets, products, categories = data.frame(),
   for (market in names(chain$models)) {
     for (group in .sc_pricing_groups(chain, market)) {
       live <- intersect(group, retail)
-      firms <- unique(p$owner[live])
+      if (!length(live)) next
+      # An inactive product removes a price choice, but its owner may still
+      # earn profits elsewhere in the network that depend on the live prices.
+      firms <- unique(p$owner[group])
       if (length(firms) < 2L) next
       label <- paste0("coalition:", market, ":", p$id[live[1L]])
       while (label %in% c(p$owner, names(members))) label <- paste0(label, ".")

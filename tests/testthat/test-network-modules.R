@@ -10,12 +10,10 @@ test_that("joint shop prices account for upstream profits without pooling other 
   e <- data.frame(id = c("uz", "vz"), input = c("u", "v"), output = "z",
                   category = "part", weight = 1, price = .9)
   models <- list(d = coordination::coalition_spec("logit", c("x", "y")))
-  # A sells an input to rival C and sells t in a separate market.
-  for (circular in c(TRUE, FALSE)) {
-    net <- supply_chain(m, p, g, e, models = models, circular = circular)
+  check_gradient <- function(net, owners) {
     game <- .sc_game(net)
     z <- game$start
-    owners <- list(c("A", "B"), c("A", "B"), "C", "A", "W", "A", "V")
+    expect_length(z, length(owners))
     slope <- vapply(seq_along(z), function(i) {
       h <- numeric(length(z))
       h[i] <- 1e-5
@@ -23,6 +21,16 @@ test_that("joint shop prices account for upstream profits without pooling other 
       (value(z + h) - value(z - h)) / 2e-5
     }, numeric(1))
     expect_equal(unname(game$account()$gradient), slope, tolerance = 1e-7)
+  }
+  # A sells an input to rival C and sells t in a separate market.
+  owners <- list(c("A", "B"), c("A", "B"), "C", "A", "W", "A", "V")
+  for (circular in c(TRUE, FALSE)) {
+    net <- supply_chain(m, p, g, e, models = models, circular = circular)
+    check_gradient(net, owners)
+    # Even with x inactive, the price of y affects A's input sales to C.
+    inactive <- supply_chain(m, transform(p, active = id != "x"), g, e,
+                             models = models, circular = circular)
+    check_gradient(inactive, owners[-1L])
   }
   fit <- specify_model(net)
   path <- simulate(fit, counterfactual(costs = c(u = .01)) |>

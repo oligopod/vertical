@@ -82,7 +82,7 @@
       # size includes the outside option and does not cover intermediate uses.
       total <- tapply(amount, s$market, sum)
       denominator <- as.numeric(total[s$market])
-      final <- !s$market %in% s$market[!is.na(s$edge)]
+      final <- !s$market %in% s$market[s$active & !is.na(s$edge)]
       if (!revenue) denominator[final] <- m$size[match(s$market[final], m$id)]
       for (j in which(m$demand %in% c("ces", "ces_nests"))) {
         rows <- final & s$market == m$id[j]

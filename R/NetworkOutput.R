@@ -59,10 +59,14 @@ setMethod("calcPriceDelta", "SupplyChainResult", function(object, levels = FALSE
 # CES providers return -expenditure * log(price index). Convert the
 # index ratio to compensating expenditure separately for each market.
 .sc_cv <- function(pre, post) {
-  m <- pre$chain$markets
+  m <- post$chain$markets
   ces <- m$demand %in% c("ces", "ces_nests") & !is.na(m$size)
   if (!any(ces)) return(sum(pre$surplus) - sum(post$surplus))
-  delta <- pre$surplus - post$surplus[names(pre$surplus)]
+  # Graph edits can add markets. Before entry only the normalized outside
+  # good is available there, so initial surplus is zero.
+  delta <- -post$surplus
+  old <- names(pre$surplus)
+  delta[old] <- delta[old] + pre$surplus
   id <- m$id[ces]
   delta[id] <- m$size[ces] * expm1(delta[id] / m$size[ces])
   sum(delta)
