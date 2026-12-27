@@ -42,3 +42,23 @@ test_that("fixed wages isolate product competition in the five layouts", {
   j <- cases$parties_single_home$jobs
   expect_false(j$labor_market[1] == j$labor_market[2])
 })
+
+test_that("a labor-only merger changes pay through worker alternatives", {
+  x <- laborNetworks$cases$labor_only
+  deal <- c(J2 = "F1")
+  outside <- .88 * x$jobs$wage
+  frozen <- sc_labor_bargain(x, deal, outside, update = FALSE)
+  expect_equal(frozen$jobs$wage, x$jobs$wage, tolerance = 1e-8)
+  expect_gt(frozen$gap, 0)
+  post <- sc_labor_bargain(x, deal, outside)
+  expect_lte(post$gap, 1e-10)
+  # Independent joint solution of the paper's no-replacement equations.
+  expect_equal(post$price[1], .999178024714022, tolerance = 1e-8)
+  expect_equal(post$jobs$wage[1], .00796732483379542, tolerance = 1e-7)
+  expect_gt(sc_labor(post$jobs, "J1")$worker_loss, 0)
+  expect_error(sc_labor_bargain(x, deal, outside, maxit = 0), "converge")
+  expect_error(sc_labor_bargain(x, deal, 1), "positive baseline")
+  expect_error(sc_labor_bargain(x, c(bad = "F1"), outside), "job ID")
+  x$markets$size[x$markets$id == "P1"] <- 2
+  expect_error(sc_labor_bargain(x, deal, outside), "baseline output")
+})

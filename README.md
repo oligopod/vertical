@@ -58,10 +58,13 @@ workers and customers. The examples use illustrative shares and normalized
 industry medians.
 
 ```r
-jobs <- laborNetworks$cases$labor_only$jobs
-jobs$owner[jobs$owner == "F2"] <- "F1"
-sc_labor(jobs, "J1", displacement = .12)
+x <- laborNetworks$cases$labor_only
+post <- sc_labor_bargain(x, c(J2 = "F1"), .88 * x$jobs$wage)
+100 * (post$jobs$wage / x$jobs$wage - 1)
 ```
+
+Set `update = FALSE` to hold worker alternatives fixed during bargaining.
+Use `?sc_labor_bargain` for the outside wage assumptions.
 
 Kingston and Shawnee buy coal from three common suppliers. See `?coalPower`
 to raise one supplier's delivered quotes at both plants and compare fuel

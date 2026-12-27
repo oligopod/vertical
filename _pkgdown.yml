@@ -90,6 +90,7 @@ reference:
   - sc_cournot
   - sc_cournot_homogeneous
   - sc_labor
+  - sc_labor_bargain
 - title: Model classes and compatibility
   contents:
   - VerticalFit-class
