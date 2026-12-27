@@ -1,3 +1,11 @@
+# vertical 0.3.1.9034
+
+- Use flat or nested CES final demand with Bertrand pricing and supplied
+  parameters. Report expenditure shares, quantities and compensating variation.
+- Select joint pricing with `coordination::coalition_spec()` in `models`.
+  The network uses `antitrust::network_model()` for demand and pricing groups
+  and solves member and nonmember decisions simultaneously.
+
 # vertical 0.3.1.9033
 
 - Use `spatialBeef` to reconstruct local cattle procurement markets and

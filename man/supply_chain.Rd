@@ -42,12 +42,16 @@ chain_state(object, pre = FALSE)
 \arguments{
 \item{markets}{A data frame with unique character \code{id} or a
 directed \code{igraph} with one vertex per market. Final markets
-also need positive \code{size} and positive Logit price sensitivity
-\code{alpha}. Use NA for both in input-only markets. Logical
+need positive \code{size} and \code{alpha}. For Logit these are market
+volume and price sensitivity. For CES they are total expenditure and the
+between-nest substitution elasticity (\code{gamma} in antitrust, greater
+than one). Use NA for both in input-only markets. Logical
 \code{outside} defaults to TRUE. With FALSE, final customers choose among
 available products only. At least one must survive disagreement and the
 pricing equilibrium requires at least two owners in that market.
-Set \code{demand} to \code{"logit"} (default) or \code{"logit_nests"}.
+Set \code{demand} to \code{"logit"} (default), \code{"logit_nests"},
+\code{"ces"} or \code{"ces_nests"}. Both CES families require supplied
+demand parameters and simultaneous Bertrand pricing.
 Set \code{supply} to \code{"bertrand"} (default), \code{"cournot"}
 (requires an outside good and supplied demand), or \code{"auction2nd"}
 (flat Logit only). Input-only markets have derived demand. Leave their
@@ -57,12 +61,22 @@ Internal valuations and outside quotes can coexist with either rule.}
 \item{models}{Optional list named by market ID. Use
 \code{antitrust::model_spec("logit", "bertrand")}, Logit with
 \code{"cournot"} or \code{"auction2nd"}, or nested Logit
-(\code{"logit_nests"}) with Bertrand. Use \code{"bargain"} for an
+(\code{"logit_nests"}), CES (\code{"ces"}) or nested CES
+(\code{"ces_nests"}) with Bertrand. Use \code{"bargain"} for an
 input market. Selections must agree with any explicit market fields.
 These select rules only. Supply primitives and ownership in the network.
 For nested Cournot set the market fields directly. Cournot firms choose
 final sales. Deviations and failed negotiations keep surviving rivals'
-quantities fixed and recompute clearing prices.}
+quantities fixed and recompute clearing prices.
+
+For joint pricing use \code{coordination::coalition_spec("logit", c("x", "y"))}
+with all final product IDs of the participating owners in that market.
+The group maximizes the sum of its members' network profits over these
+prices. Their other decisions remain separate. All controls are solved
+simultaneously. The agreement changes neither legal ownership nor contract
+terms by itself. This implements the cooperation stage only, without a
+repeated-game incentive test. Extensions via \code{antitrust::network_model()}
+provide final demand, derivatives and disjoint Bertrand pricing groups.}
 \item{ownerPre}{Optional vector of firm IDs, one per product across all
 markets. Name it by unique product ID or supply it in product row order.
 Use the same firm ID for common control. If the product table also has
@@ -70,11 +84,14 @@ an owner column both sources must agree.}
 \item{products}{Data frame with character \code{id}, \code{market} and
 \code{owner} (optional with \code{ownerPre}), and physical unit \code{cost}.
 Use nonnegative costs except for signed auction costs or retained fitted costs.
-Give products with final sales a mean utility \code{delta}. Bertrand and Cournot products
+Set \code{delta} to the Logit mean utility intercept or the log of
+the positive CES weight (\code{log(meanval)}). Bertrand and Cournot products
 also require a positive starting \code{price}. Auction payments are computed
 and may be omitted when supplying primitives. Use NA for both fields on
 input-only products. Nested products need a character \code{nest} and a
-common dissimilarity \code{sigma} in (0,1] within each market and nest. \code{active} defaults to TRUE.}
+common \code{sigma} within each market and nest. For nested Logit this is
+a dissimilarity parameter in (0,1]. For nested CES it is a substitution
+elasticity at least as large as \code{alpha}. \code{active} defaults to TRUE.}
 \item{categories}{Data frame with \code{product} (buyer product ID),
 \code{category}, \code{model} (ces or logit), positive \code{requirement}
 per unit of output (default 1) and \code{elasticity} (CES substitution
@@ -165,6 +182,13 @@ products also used as inputs. The default is simultaneous Logit Bertrand. For pr
 \code{size} to obtain final sales. The optional outside good has zero
 mean utility. Firm IDs determine which products' profits enter each
 firm's pricing objective across markets.
+
+Under CES, each product's expenditure share times \code{size} divided
+by its price gives physical sales. The optional outside good has unit
+price and unit weight. In a market selling only to final customers,
+both expenditure and unit shares include that good in their denominator.
+Compensating variation equals initial expenditure times the proportional
+change in the CES price index, positive for a price index increase.
 
 The category field \code{model} selects substitution among input suppliers.
 The edge field \code{conduct} governs input pricing. Upstream demand

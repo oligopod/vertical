@@ -135,3 +135,28 @@ and omit nest and sigma. An input market can use `"bargain"` with
 buyer power on each negotiated edge. Upstream quantity commitments
 still require a separate conditional game. A buyer could reduce output
 below its committed purchases, requiring a rule for excess deliveries.
+
+## What if two shops price jointly?
+
+Keep the same owners, nests, contracts and tender rules. Suppose the
+shops selling road and city bikes agree on their two prices. Each
+tire maker still chooses its quote simultaneously with the shops.
+
+```{r}
+if (requireNamespace("coordination", quietly = TRUE)) {
+  agreement <- coordination::coalition_spec("logit_nests", c("road", "city"))
+  joint <- supply_chain(m, p, g, e, ownerPre = p$id,
+                        models = list(shops = agreement))
+  independent <- specify_model(supply_chain(m, p, g, e, ownerPre = p$id))
+  cbind(independent = chain_state(independent)$prices,
+        joint = chain_state(specify_model(joint))$prices)
+}
+```
+
+A change in either agreed price affects both shops' profits. If a member
+also owns a tire maker, its upstream profits count too. When checking a
+price deviation the model holds the other players' choices fixed. The
+tire maker still selects its own quote to maximize its owner's profit.
+This calculation gives the cooperation stage of a grim-trigger model.
+Whether either shop would break the agreement depends on future profits
+and the punishment for deviating, which this calculation leaves open.

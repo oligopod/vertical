@@ -82,9 +82,12 @@
       # size includes the outside option and does not cover intermediate uses.
       total <- tapply(amount, s$market, sum)
       denominator <- as.numeric(total[s$market])
-      if (!revenue) {
-        final <- !s$market %in% s$market[!is.na(s$edge)]
-        denominator[final] <- m$size[match(s$market[final], m$id)]
+      final <- !s$market %in% s$market[s$active & !is.na(s$edge)]
+      if (!revenue) denominator[final] <- m$size[match(s$market[final], m$id)]
+      for (j in which(m$demand %in% c("ces", "ces_nests"))) {
+        rows <- final & s$market == m$id[j]
+        denominator[rows] <- .sc_ces_total(m$size[j], s$quantity[rows],
+                                          receipts[rows], revenue)
       }
       ifelse(!s$active, 0, amount / ifelse(denominator == 0, NA_real_, denominator))
     },
@@ -106,4 +109,10 @@
   result <- result[markets]
   if (totals) return(vapply(result, sum, numeric(1)))
   if (!is.null(market) && length(result) == 1L) result[[1L]] else result
+}
+
+# CES size is total expenditure. Unspent inside expenditure buys the
+# outside good at a unit price, so it contributes that many units.
+.sc_ces_total <- function(size, quantity, receipts, revenue) {
+  if (revenue) size else sum(quantity) + max(0, size - sum(receipts))
 }

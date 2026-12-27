@@ -13,11 +13,12 @@
   .sc_game(chain, agreements = FALSE)
 }
 
-.network_consumer <- function(m, p, price, owner = p$owner) {
+.network_consumer <- function(chain, m, p, price, owner = p$owner) {
   if (m$supply == "auction2nd")
     return(.market_auction(price, p$delta, m$alpha, m$size, owner, m$outside))
-  nested <- m$demand == "logit_nests"
-  .market_bertrand(price, p$delta, m$alpha, m$size, m$outside,
+  nested <- m$demand %in% c("logit_nests", "ces_nests")
+  evaluate <- .sc_final_evaluator(chain, m$id, m$demand)
+  evaluate(price, p$delta, m$alpha, m$size, m$outside,
                     if (nested) p$nest, if (nested) p$sigma)
 }
 
@@ -34,7 +35,7 @@
     b <- sales$product[retail]
     products <- p[match(b, p$id), ]
     price <- if (m$supply == "auction2nd") .network_unit_cost(state)[b] else products$price
-    demand <- .network_consumer(m, products, price)
+    demand <- .network_consumer(chain, m, products, price)
     out[b, b] <- demand$dq * outer(value[retail], price)
   }
   if (any(!retail)) {
@@ -100,12 +101,12 @@
     if (m$supply == "auction2nd") {
       owner <- match(products$owner, unique(products$owner))
       owner[i] <- 0L
-      price <- .network_consumer(m, products, unit[products$id], owner)$price[i]
+      price <- .network_consumer(chain, m, products, unit[products$id], owner)$price[i]
     } else {
       profit <- function(x) {
         price <- products$price
         price[i] <- x
-        q <- .network_consumer(m, products, price)$q
+        q <- .network_consumer(chain, m, products, price)$q
         sum((x - unit[candidates]) * q[i])
       }
     }
@@ -177,6 +178,8 @@
       if (any(volume < 0)) stop("HHI requires nonnegative sales")
       owner <- p$owner[match(s$product, p$id)]
       total <- if (!insideonly && !revenue && all(is.na(s$edge))) b$size else sum(volume)
+      if (!insideonly && all(is.na(s$edge)) && b$demand %in% c("ces", "ces_nests"))
+        total <- .sc_ces_total(b$size, s$quantity, s$quantity * s$price, revenue)
       if (!total) return(NA_real_)
       return(sum((100 * tapply(volume, owner, sum) / total)^2))
     }
