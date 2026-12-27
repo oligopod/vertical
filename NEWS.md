@@ -1,3 +1,8 @@
+# vertical 0.3.1.9030
+
+- Trace pumped storage in `tvaGrid` and simulate integration with a sports
+  network in `cableTV` or a bottler in `softDrinks`.
+
 # vertical 0.3.1.9029
 
 - Use `sc_labor_bargain()` with `laborNetworks` to compare negotiated wages

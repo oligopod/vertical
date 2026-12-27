@@ -221,3 +221,128 @@
 #' # Percentage changes in plant coal bills for a ten percent quote increase.
 #' sapply(coalPower$cases, function(x) 100 * (bill(x, .10) / bill(x, 0) - 1))
 "coalPower"
+
+#' Electricity sales and pumped storage in the TVA system
+#'
+#' Trace 2023 coal purchases through two generating plants and the Tennessee
+#' Valley Authority grid. Change pumping efficiency at Raccoon Mountain
+#' while keeping final deliveries and the gross generation mix fixed.
+#'
+#' Start with coalPower at CES elasticity 2. Deliveries include losses
+#' and own use as a balancing item. Add pumping to reported disposition to
+#' recover gross grid supply because net generation already deducts pumping.
+#' The residual covers all sources except the two coal plants and storage
+#' generation. Grid inputs are required in fixed proportions. Storage
+#' requires pumping MWh per generated MWh and returns electricity to the grid.
+#'
+#' The example uses chain_flows at observed annual average sales prices.
+#' Separate terminal markets have normalized demand to reproduce quantities.
+#' The balancing item and internal transfers have unit quotes. Only coal
+#' procurement has substitution across suppliers. This annual exercise
+#' does not model hourly dispatch, storage arbitrage or strategic tariffs.
+#'
+#' @format A list with deliveries by channel (MWh and dollars), pumping and
+#' generation at the storage plant (MWh), and a network for supply_chain.
+#' @source US Energy Information Administration, calendar year 2023.
+#' Form EIA-861, Operational Data and Sales to Ultimate Customers, utility
+#' 18642, bundled service summed across states.
+#' \url{https://www.eia.gov/electricity/data/eia861/}
+#' Form EIA-923, Page 1 Energy Storage, plant 6151, and coalPower sources.
+#' \url{https://www.eia.gov/electricity/data/eia923/}
+#' @examples
+#' x <- tvaGrid$network
+#' base <- chain_flows(do.call(supply_chain, x))
+#' i <- x$categories$category == "pumping"
+#' x$categories$requirement[i] <- .95 * x$categories$requirement[i]
+#' after <- chain_flows(do.call(supply_chain, x))
+#' after$quantities["grid"] - base$quantities["grid"]
+"tvaGrid"
+
+#' A cable operator acquires a regional sports network
+#'
+#' Compare alternative outcomes if a satellite distributor fails to
+#' reach a carriage agreement. The representative market uses published
+#' averages and illustrative contracts.
+#'
+#' The regional sports network (RSN) initially supplies cable and two
+#' satellite distributors. Split the combined satellite share in the
+#' ratio 91 to 58. Use the rival affiliate fee for all three contracts,
+#' zero programming marginal cost and a Logit price slope of 0.08 in
+#' absolute value. Infer distribution costs and bargaining weights so
+#' all cases match aggregate distributor shares, prices and starting fees.
+#'
+#' In fixed, satellite fees stay constant. In backup and discounted,
+#' each distributor also offers a version without the RSN in the same
+#' nest. Assume a four dollar willingness to pay for sports, nest scale
+#' 0.04 and a price discount of zero or 1.48 dollars respectively.
+#' The backup is available even before disagreement. In exit, losing
+#' the RSN removes the entire bundle. Use this extreme assumption only
+#' as a stress test. The example uses a near-zero internal transfer price
+#' after integration. Carriage decisions and regional heterogeneity in
+#' the paper are outside this illustration.
+#'
+#' @format A list of distributor shares, monthly prices in dollars, the fee per
+#' subscriber in dollars, and four cases ready for supply_chain.
+#' @source Crawford, Lee, Whinston and Yurukoglu (2018), The Welfare Effects
+#' of Vertical Integration in Multichannel Television Markets, Tables
+#' III, A.I and A.VIII. \url{https://web.stanford.edu/~ayurukog/ECTA14031.pdf}
+#' @examples
+#' deal <- combine_counterfactuals(counterfactual(ownership = c(RSN = "cable")),
+#'                                 chain_change(valuation = c(E1 = 1e-7)))
+#' fees <- function(x) {
+#'   fit <- specify_model(do.call(supply_chain, x))
+#'   post <- vertical::simulate(fit, deal)
+#'   rivals <- c("E2", "E3")
+#'   100 * (chain_state(post)$delivered[rivals] / cableTV$fee - 1)
+#' }
+#' sapply(cableTV$cases[c("fixed", "backup")], fees)
+"cableTV"
+
+#' Soft drink bottler integration and rival brands
+#'
+#' A concentrate producer acquires a bottler that also sells Dr Pepper.
+#' Vary the upstream margin while preserving premerger prices and shares.
+#'
+#' Use treated pre-integration means for each regular and diet pair.
+#' Fit one Logit slope by least squares to six external own elasticities.
+#' Unmodeled products form the outside option. Use a common concentrate
+#' quote of 1.59 dollars per 288 ounces. Each product requires its own
+#' concentrate. The bottler sets consumer prices without a separate retail
+#' stage. A lost agreement removes that product. Recompute bargaining
+#' weights at each assumed upstream margin to match the initial fees.
+#'
+#' After integration the acquirer owns all four bottler products.
+#' Its own concentrate transfers at cost. The two Dr Pepper fees remain
+#' negotiated. The five percent margin (matched) was chosen to approximate
+#' own-brand responses. The other margins are sensitivity assumptions.
+#' None is an estimated incremental margin. Compare changes in log prices
+#' times 100 relative to the other cola brand with the within-store
+#' estimates in targets (own and dr). The illustration does not reproduce
+#' the scanner panel, regression weights or fixed effects.
+#'
+#' @format A list with inputs and lopez (product id, firm, price p in dollars
+#' per 12 ounces, unit share s and own elasticity elast), fitted demand slope
+#' alpha, concentrate quote, assumed margins, published comparison targets
+#' and four scenarios each for Coke and Pepsi. Each scenario contains
+#' network tables, new ownership and internal transfer valuation.
+#' @source Luco and Marshall (2020), The Competitive Impact of Vertical
+#' Integration by Multiproduct Firms, Tables 2 and 6, column 2.
+#' \url{https://g-marshall.github.io/soda_vi.pdf}
+#' Lopez, Liu and Zhu (2013), Tables 1 and 3.
+#' \url{https://ageconsearch.umn.edu/record/155327/files/wp18.pdf}
+#' Yoffie and Kim (2010), Cola Wars Continue, Exhibit 5.
+#' @examples
+#' effects <- function(x) {
+#'   fit <- specify_model(do.call(supply_chain, x$network))
+#'   deal <- combine_counterfactuals(counterfactual(ownership = x$ownership),
+#'                                   chain_change(valuation = x$valuation))
+#'   post <- vertical::simulate(fit, deal)
+#'   d <- softDrinks$inputs
+#'   ids <- paste0("retail:", d$id)
+#'   dl <- 100 * log(chain_state(post)$prices[ids] / chain_state(fit)$prices[ids])
+#'   by_brand <- tapply(dl, d$firm, mean)
+#'   by_brand - by_brand[["P"]]
+#' }
+#' # For the Coke acquisition, Pepsi is the comparison brand.
+#' sapply(softDrinks$Coke[c("matched", "intermediate")], effects)
+"softDrinks"

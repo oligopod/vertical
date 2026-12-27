@@ -51,6 +51,9 @@ reference:
   - tempurSealy
   - laborNetworks
   - coalPower
+  - tvaGrid
+  - cableTV
+  - softDrinks
 - title: Fit and inspect a supply chain
   contents:
   - fake_network
