@@ -101,6 +101,7 @@ Run `Rscript baseline/replay-arm.R` using reference BLAS for
 `linked-x86-internal.R`, then with OpenBLAS 0.3.29 pthread, one thread and
 `OPENBLAS_CORETYPE=Haswell` for `linked-x86-haswell.R`. Zen and Nehalem
 reproduce the Haswell run. SkylakeX reproduces the Ubuntu ARM run.
+Strip trailing spaces from the dput output before committing the fixtures.
 These replace the earlier Tempur-only OpenBLAS comparison in the test.
 Require one complete historical run for both data cases at 1e-6 on every
 architecture. The default optimizer still runs on the native math library.
