@@ -13,6 +13,8 @@ navbar:
     ioverse:
       text: ioverse
       menu:
+      - text: Oligopod home
+        href: https://oligopod.github.io/ioverse/
       - text: Installation and checks
         href: https://github.com/oligopod/ioverse
       - text: antitrust

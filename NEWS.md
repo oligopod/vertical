@@ -1,3 +1,8 @@
+# vertical 0.3.1.9031
+
+- Reproduce the historical bargaining optimizer on Linux x86-64 across
+  different BLAS libraries. This affects the archived regression tests only.
+
 # vertical 0.3.1.9030
 
 - Trace pumped storage in `tvaGrid` and simulate integration with a sports

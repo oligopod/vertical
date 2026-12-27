@@ -90,3 +90,17 @@ container on ARM. A separate [Ubuntu ARM replay](https://github.com/oligopod/ver
 agreed within 1e-12. The Windows run used native ARM R 4.6.2. Preserve
 these complete runs separately. A match cannot switch references between
 Republic–Santek and Tempur Sealy or between stages or fields.
+
+### Linux x86-64 historical data-case replay
+
+The same internal matrix product setting now applies on x86-64. The
+linear system still uses the installed LAPACK. The old BB finite differences
+can amplify rounding differences from that solve. Generate both additional
+references with the pinned versions above on Debian x86-64 with R 4.5.0.
+Run `Rscript baseline/replay-arm.R` using reference BLAS for
+`linked-x86-internal.R`, then with OpenBLAS 0.3.29 pthread, one thread and
+`OPENBLAS_CORETYPE=Haswell` for `linked-x86-haswell.R`. Zen and Nehalem
+reproduce the Haswell run. SkylakeX reproduces the Ubuntu ARM run.
+These replace the earlier Tempur-only OpenBLAS comparison in the test.
+Require one complete historical run for both data cases at 1e-6 on every
+architecture. The default optimizer still runs on the native math library.

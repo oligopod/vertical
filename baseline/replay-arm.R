@@ -1,6 +1,6 @@
 # Generate only from the pre-consolidation installation documented in README.
 library(vertical)
-stopifnot(grepl("aarch64|arm64", R.version$arch),
+stopifnot(grepl("aarch64|arm64|x86_64", R.version$arch),
           packageVersion("vertical") == "0.3.1.9011",
           packageVersion("antitrust") == "1.0.1.9019")
 ref <- readRDS("tests/testthat/fixtures/vertical-9011-examples.rds")

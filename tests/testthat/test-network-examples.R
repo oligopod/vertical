@@ -61,25 +61,20 @@ test_that("historical BB fits reproduce the original examples at every solved st
   ref <- readRDS(test_path("fixtures", "vertical-9011-examples.rds"))
   expect_length(ref$tests, 94)
   expect_equal(sum(vapply(ref$tests, function(x) x$pre, logical(1))), 40)
-  # The archived optimizer took different steps under OpenBLAS. Require a
-  # single historical run to explain all six Tempur Sealy states together.
-  openblas <- dget(test_path("fixtures", "tempur-sealy-openblas.R"))
-  matches <- c(reference = TRUE, openblas = TRUE)
-  # On ARM use R's internal matrix products for the two sensitive fits.
-  # The reference was generated independently with vertical 0.3.1.9011.
-  arm <- grepl("aarch64|arm64", R.version$arch, ignore.case = TRUE)
-  if (arm) {
-    arm_refs <- lapply(c("internal", "ubuntu", "windows"), function(tag)
-      dget(test_path("fixtures", paste0("linked-arm-", tag, ".R"))))
-    arm_matches <- rep(TRUE, length(arm_refs))
-  }
+  # Matrix products alone do not determine the BB path. LAPACK can
+  # produce the same path on different architectures. Compare all eight
+  # states against one independently generated historical run.
+  refs <- lapply(c("x86-internal", "x86-haswell",
+                   "arm-internal", "arm-ubuntu", "arm-windows"),
+    function(tag) dget(test_path("fixtures", paste0("linked-", tag, ".R"))))
+  matches <- rep(TRUE, length(refs))
   with_internal <- function(expr) {
     old <- options(matprod = "internal")
     on.exit(options(old))
     force(expr)
   }
   fits <- lapply(seq_along(ref$fits), function(i) {
-    if (arm && i %in% c(7L, 9:11))
+    if (i %in% c(7L, 9:11))
       with_internal(example_network_fit(ref$fits[[i]], profile = FALSE))
     else example_network_fit(ref$fits[[i]], profile = FALSE)
   })
@@ -89,21 +84,15 @@ test_that("historical BB fits reproduce the original examples at every solved st
     actual <- results[[i]]
     key <- paste(x$j, x$pre)
     data_case <- x$source %in% c("republicSantek", "tempurSealy")
-    alternate <- if (!arm && x$source == "tempurSealy") openblas[[key]]
     for (name in names(x$expected)) {
       a <- as.numeric(actual[[name]])
       agrees <- function(b) {
         identical(is.na(a), is.na(b)) && all(abs(a - b) < 1e-6, na.rm = TRUE)
       }
       ok <- agrees(x$expected[[name]])
-      if (arm && data_case) {
-        # A single historical run must explain both cases in their entirety.
-        arm_matches <- arm_matches & vapply(arm_refs, function(run)
+      if (data_case) {
+        matches <- matches & vapply(refs, function(run)
           agrees(run[[key]][[name]]), logical(1))
-        ok <- any(arm_matches)
-      }
-      if (!is.null(alternate)) {
-        matches <- matches & c(ok, agrees(alternate[[name]]))
         ok <- any(matches)
       }
       expect_true(ok, info = paste(x$source, x$j, name))
