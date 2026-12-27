@@ -46,7 +46,10 @@ Logit Bertrand with size 1000, price sensitivity 1 and an outside good.
 Set vertex attributes \code{size}, \code{alpha}, \code{outside},
 \code{demand} and \code{supply} to customize the markets as in
 \code{\link{supply_chain}}. Nested Logit groups products by initial firm
-with dissimilarity 0.7. A single-firm final market needs an outside good.
+with dissimilarity 0.7. For \code{"ces"} or \code{"ces_nests"} the
+default expenditure is 1000 and the default elasticity is 3. Nested CES
+groups products by initial firm and uses a within-nest elasticity one
+above the market elasticity. A single-firm final market needs an outside good.
 
 Each incoming market contributes a required CES category. Every buyer
 product has access to every supplier product on that arc. Elasticity

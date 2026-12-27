@@ -26,7 +26,8 @@ Prices include duties. Set \code{net = TRUE} for seller receipts in prices,
 revenues or revenue shares. Network marginal costs include purchased inputs.
 Margins divide net price less marginal cost by gross price. Use
 \code{level = TRUE} for unit margins. Quantity shares include the outside
-option in final-only markets. Other shares use actual market sales.
+option in final-only markets. In final-only CES markets, revenue shares also
+include outside expenditure. Other shares use actual market sales.
 \code{calcPriceDelta} reports proportional changes for continuing sales.
 Use \code{levels = TRUE} for differences or \code{market = TRUE} for
 indices using post-step quantities (Paasche) or \code{index = "laspeyres"}

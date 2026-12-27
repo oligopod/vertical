@@ -151,10 +151,17 @@
   final <- !is.na(m$size)
   if (any(!final & (!is.na(m$demand) | (!is.na(m$supply) & !m$supply %in% c("bertrand", "bargain")))))
     stop("Only final markets specify consumer demand or auctions. Input markets use bertrand or bargain.")
-  if (any(!is.na(m$demand) & !m$demand %in% c("logit", "logit_nests")))
+  if (any(!is.na(m$demand) & !m$demand %in% c("logit", "logit_nests", "ces", "ces_nests")))
     stop("Unsupported market demand")
   if (any(final & !is.na(m$supply) & !m$supply %in% c("bertrand", "auction2nd", "cournot")))
     stop("Unsupported market supply")
+  ces <- m$demand %in% c("ces", "ces_nests")
+  if (any(ces)) {
+    if (estimate || any(ces & !is.na(m$supply) & m$supply != "bertrand"))
+      stop("CES final demand requires Bertrand pricing and supplied primitives")
+    if (anyNA(m$alpha[ces]) || any(m$alpha[ces] <= 1))
+      stop("CES requires alpha (gamma) greater than one")
+  }
   if (any(m$supply %in% "cournot")) {
     if (estimate) stop("Cournot requires supplied demand and cost primitives")
     if (any(m$supply %in% "cournot" & !m$outside))
@@ -170,18 +177,20 @@
     stop("Nested Logit demand is unsupported for auction2nd")
   if (any(!retail & (!is.na(p$nest) | !is.na(p$sigma))))
     stop("Only final products can specify nest or sigma")
-  if (any(p$sigma <= 0 | p$sigma > 1, na.rm = TRUE))
+  if (any(p$sigma <= 0 | (p$sigma > 1 & !p$market %in% m$id[ces]), na.rm = TRUE))
     stop("Product sigma must be in (0, 1]")
   for (i in which(final)) {
     rows <- retail & p$market == m$id[i]
     nest <- p$nest[rows]
     sigma <- p$sigma[rows]
     if (estimate && all(is.na(nest)) && all(is.na(sigma))) next
-    if (m$demand[i] %in% "logit" || m$supply[i] %in% "auction2nd") {
+    if (m$demand[i] %in% c("logit", "ces") || m$supply[i] %in% "auction2nd") {
       if (any(!is.na(nest) | !is.na(sigma)))
-        stop("Product nest and sigma require nested Logit demand")
+        stop("Product nest and sigma require nested Logit or nested CES demand")
       next
     }
+    if (ces[i] && (anyNA(nest) || anyNA(sigma) || any(sigma < m$alpha[i])))
+      stop("Nested CES requires product nest and sigma >= alpha in market ", m$id[i])
     if (anyNA(nest) || (anyNA(sigma) && !(estimate && all(is.na(sigma)))))
       stop("Nested Logit requires product nest and sigma for market ", m$id[i])
     if (anyDuplicated(unique(data.frame(nest, sigma))$nest))
@@ -251,9 +260,15 @@ supply_chain <- function(markets, products, categories = data.frame(),
     markets <- tables$markets
     edges <- tables$edges
   }
-  if (!is.null(models)) markets <- .sc_select_models(markets, models)
+  extensions <- NULL
+  if (!is.null(models)) {
+    markets <- .sc_select_models(markets, models)
+    custom <- !vapply(models, function(x)
+      identical(x, "bargain") || identical(class(x)[1L], "antitrust_model_spec"), logical(1))
+    if (any(custom)) extensions <- models[custom]
+  }
   graph <- .sc_graph_build(markets, products, categories, edges, estimate = estimate,
-                           circular = circular)
+                           circular = circular, extensions = extensions)
   if (!is.null(variant)) {
     if (!estimate) stop("Set estimate = TRUE to select a bargaining variant")
     graph$variant <- match.arg(variant, c("standard", "auction2nd"))
@@ -264,7 +279,8 @@ supply_chain <- function(markets, products, categories = data.frame(),
 .sc_graph_build <- function(markets, products, categories, edges,
                             entry = NULL, previous = NULL, added = integer(),
                             estimate = FALSE, check_contracts = TRUE,
-                            circular = isTRUE(previous$circular)) {
+                            circular = isTRUE(previous$circular),
+                            extensions = previous$models) {
   m <- .sc_graph_table(markets, .sc_market_fields, "market")
   p <- .sc_graph_table(products, .sc_product_fields, "product")
   g <- .sc_graph_table(categories, .sc_category_fields, "category")
@@ -422,6 +438,11 @@ supply_chain <- function(markets, products, categories = data.frame(),
   chain <- structure(list(markets = m, products = p, categories = g, edges = e,
                  order = markets_order, live = p$id[live], used = e$id[used]),
             class = "SupplyChainDAG")
+  if (length(extensions)) {
+    if (estimate) stop("Network extensions require supplied demand primitives")
+    chain$models <- extensions
+    for (id in names(extensions)) .sc_pricing_groups(chain, id)
+  }
   chain$seed <- previous$seed
   chain$economy <- previous$economy
   chain$surplus_offset <- previous$surplus_offset
@@ -506,14 +527,10 @@ supply_chain <- function(markets, products, categories = data.frame(),
       demand <- NA_character_
       supply <- "bargain"
     } else {
-      if (!inherits(spec, "antitrust_model_spec") || is.na(m$size[i]) ||
-          !identical(spec$variant, "standard") ||
-          !spec$id %in% c("logit::bertrand", "logit_nests::bertrand",
-                          "logit::cournot", "logit::auction2nd") ||
-          !identical(spec$id, paste(spec$demand, spec$conduct, sep = "::")))
-        stop("Unsupported network model for market ", id)
-      demand <- spec$demand
-      supply <- spec$conduct
+      if (is.na(m$size[i])) stop("Unsupported network model for input market ", id)
+      module <- .sc_provider(spec)
+      demand <- module$demand
+      supply <- module$supply
     }
     if ((!is.na(m$demand[i]) && !identical(m$demand[i], demand)) ||
         (!is.na(m$supply[i]) && m$supply[i] != supply))
@@ -522,4 +539,77 @@ supply_chain <- function(markets, products, categories = data.frame(),
     m$supply[i] <- supply
   }
   m
+}
+
+.sc_provider <- function(spec) {
+  # Re-register an optional provider when reading a saved graph.
+  if (inherits(spec, "coordination_coalition_spec") &&
+      !requireNamespace("coordination", quietly = TRUE))
+    stop("Install coordination to evaluate a coalition specification")
+  provider <- antitrust::network_model(spec)
+  if (!is.list(provider) || !is.function(provider$evaluate) ||
+      !is.function(provider$weights) || length(provider$demand) != 1L ||
+      !is.character(provider$demand) || length(provider$supply) != 1L ||
+      !is.character(provider$supply) || anyNA(c(provider$demand, provider$supply)))
+    stop("Invalid network model provider")
+  provider
+}
+
+# Standard selectors and table inputs have one canonical graph representation.
+# Store any extension specifications, not captured closures or fitted markets.
+.sc_module <- function(chain, market) {
+  spec <- chain$models[[market]]
+  if (!is.null(spec)) return(.sc_provider(spec))
+  NULL
+}
+
+.sc_pricing_groups <- function(chain, market) {
+  provider <- .sc_module(chain, market)
+  m <- chain$markets
+  i <- match(market, m$id)
+  if (!identical(provider$supply, "bertrand") || m$supply[i] != "bertrand" ||
+      m$demand[i] != provider$demand)
+    stop("Network extensions require matching Bertrand market selectors")
+  p <- chain$products
+  rows <- which(p$market == market & !is.na(p$delta))
+  id <- p$id[rows]
+  owner <- p$owner[rows]
+  w <- provider$weights(owner, id)
+  n <- length(rows)
+  if (!is.matrix(w) || !is.numeric(w) || !identical(dim(w), c(n, n)) ||
+      !all(w %in% 0:1) || !all(diag(w) == 1) ||
+      any(w[outer(owner, owner, "==")] != 1))
+    stop("Pricing weights must be binary and preserve ownership")
+  group <- max.col(w, ties.method = "first")
+  if (!all(w == outer(group, group, "==")))
+    stop("Pricing weights must form disjoint groups")
+  split(rows, group)
+}
+
+# A joint objective applies only to the group's price controls here. Its
+# members' other controls, tax accounts and bilateral contracts remain separate.
+.sc_decisions <- function(chain, retail, owner) {
+  p <- chain$products
+  control <- owner
+  members <- list()
+  for (market in names(chain$models)) {
+    for (group in .sc_pricing_groups(chain, market)) {
+      live <- intersect(group, retail)
+      firms <- unique(p$owner[live])
+      if (length(firms) < 2L) next
+      label <- paste0("coalition:", market, ":", p$id[live[1L]])
+      while (label %in% c(p$owner, names(members))) label <- paste0(label, ".")
+      members[[label]] <- firms
+      control[match(live, retail)] <- label
+    }
+  }
+  list(control = control, members = members)
+}
+
+.sc_exposure <- function(decisions, owner) {
+  w <- outer(decisions$control, owner, "==")
+  for (id in names(decisions$members))
+    w[decisions$control == id, ] <- rep(owner %in% decisions$members[[id]],
+      each = sum(decisions$control == id))
+  w
 }

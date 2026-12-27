@@ -105,7 +105,7 @@
             row("deviation", id, d$gain, message, d$tolerance))
         }
       }
-      report(deviations, game$owner[chosen], "Owner portfolio")
+      report(deviations, game$decisions$control[chosen], "Pricing portfolio")
       report(agreements, selected$edges, "Bilateral log Nash objective")
     }
     result <- do.call(rbind, unname(rows))

@@ -17,7 +17,7 @@ test_that("Cournot matches analytical output, antitrust costs and the fixed-poin
   expect_equal(inferred$chain$products$cost, unname(antitrust::calcMC(stand@model)))
   expect_error(supply_chain(transform(m, outside = FALSE), p, models = models), "outside")
   expect_error(supply_chain(transform(m, supply = "bertrand"), p, models = models), "conflicts")
-  expect_error(supply_chain(m, p, models = list(shop = antitrust::model_spec("ces", "bertrand"))),
+  expect_error(supply_chain(m, p, models = list(shop = antitrust::model_spec("linear", "stackelberg"))),
                "Unsupported network")
   expect_error(supply_chain(m, p, models = list(bad = models$shop)), "market IDs")
 })

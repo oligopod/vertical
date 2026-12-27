@@ -109,9 +109,10 @@
     choices <- lapply(markets, function(market) {
       i <- layout$by_market[[market]]
       b <- match(market, m$id)
-      nested <- m$demand[b] == "logit_nests"
+      nested <- m$demand[b] %in% c("logit_nests", "ces_nests")
       col <- match(match(i, retail), idx)
       list(row = match(i, R), moving = which(!is.na(col)), col = col[!is.na(col)],
+           evaluate = .sc_final_evaluator(chain, market, m$demand[b]),
            price = prices[i], delta = p$delta[i], alpha = m$alpha[b], size = m$size[b],
            outside = m$outside[b], nest = if (nested) p$nest[i], sigma = if (nested) p$sigma[i])
     })
@@ -156,7 +157,7 @@
       for (a in choices) {
         price <- a$price
         price[a$moving] <- values[a$col]
-        result <- .market_bertrand(price, a$delta, a$alpha, a$size, a$outside, a$nest, a$sigma)
+        result <- a$evaluate(price, a$delta, a$alpha, a$size, a$outside, a$nest, a$sigma)
         y[a$row] <- result$q
         dy[a$row, a$col] <- result$dq[, a$moving, drop = FALSE]
       }

@@ -56,8 +56,20 @@ setMethod("calcPriceDelta", "SupplyChainResult", function(object, levels = FALSE
   .network_delta(object, levels, market, party, match.arg(index), ...)
 })
 
+# CES providers return -expenditure * log(price index). Convert the
+# index ratio to compensating expenditure separately for each market.
+.sc_cv <- function(pre, post) {
+  m <- pre$chain$markets
+  ces <- m$demand %in% c("ces", "ces_nests") & !is.na(m$size)
+  if (!any(ces)) return(sum(pre$surplus) - sum(post$surplus))
+  delta <- pre$surplus - post$surplus[names(pre$surplus)]
+  id <- m$id[ces]
+  delta[id] <- m$size[ces] * expm1(delta[id] / m$size[ces])
+  sum(delta)
+}
+
 setMethod("CV", "SupplyChainResult", function(object, ...) {
-  sum(object@pre$surplus) - sum(object@post$surplus)
+  .sc_cv(object@pre, object@post)
 })
 
 setMethod("summary", "SupplyChainResult", function(object, ...) {

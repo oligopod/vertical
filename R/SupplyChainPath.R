@@ -44,7 +44,7 @@ calibrate_model.SupplyChainDAG <- function(spec, observations = NULL, ...,
     stop("Supply physical costs for auction products. Winning probabilities depend on those costs.")
   trial <- game$evaluate()
   exposure <- t(trial$dq[idx, , drop = FALSE]) *
-    outer(game$owner, p$owner[idx], "==")
+    .sc_exposure(game$decisions, p$owner[idx])
   if (nrow(exposure) < ncol(exposure) || qr(exposure)$rank < ncol(exposure))
     stop("Unidentified costs for requested products")
   correction <- qr.solve(exposure, trial$gradient)
@@ -268,10 +268,10 @@ setMethod("comparison_data", "SupplyChainResult", function(object, request) {
   }
   markets <- union(names(object@pre$surplus), names(object@post$surplus))
   welfare <- if (length(markets) == 1L)
-    sum(object@post$surplus) - sum(object@pre$surplus)
+    -.sc_cv(object@pre, object@post)
   initial <- object@fit@model$surplus
   initial_welfare <- if (length(union(names(initial), names(object@post$surplus))) == 1L)
-    sum(object@post$surplus) - sum(initial)
+    -.sc_cv(object@fit@model, object@post)
   list(pre = state(object@pre), post = state(object@post), welfare = welfare,
        initial_welfare = initial_welfare)
 })

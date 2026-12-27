@@ -1,7 +1,7 @@
 Package: vertical
 Type: Package
 Title: Counterfactual Analysis of Supply Chain Mergers, Divestitures, and Trade Policy
-Version: 0.3.1.9033
+Version: 0.3.1.9034
 Authors@R: c(person("Charles", "Taragin", email = "ctaragin+antitrustr@gmail.com",
                   role = c("aut", "cre")))
 Description: Simulate horizontal, vertical, and hybrid mergers in supply
@@ -15,7 +15,7 @@ Depends:
     R (>= 4.1.0)
 RdMacros: Rdpack
 Imports: Rdpack,
-    antitrust (>= 1.0.1.9020),
+    antitrust (>= 1.0.1.9021),
     BB,
     igraph,
     Matrix,
@@ -24,6 +24,7 @@ Imports: Rdpack,
     nleqslv,
     stats
 Suggests:
+    coordination (>= 0.1.1.9007),
     testthat (>= 3.2.0),
     knitr,
     rmarkdown

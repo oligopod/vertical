@@ -85,6 +85,8 @@ fake_network <- function(markets = NULL, n_firms = 3L, n_products = 1L,
   if (any(!final & (!is.na(m$size) | !is.na(m$alpha))))
     stop("Only sink markets may supply size and alpha")
   m$size[final & is.na(m$size)] <- 1000
+  ces <- m$demand %in% c("ces", "ces_nests")
+  m$alpha[final & ces & is.na(m$alpha)] <- 3
   m$alpha[final & is.na(m$alpha)] <- 1
   if (missing(n_firms) && !is.null(v[["n_firms"]])) n_firms <- v[["n_firms"]]
   if (missing(n_products) && !is.null(v[["n_products"]])) n_products <- v[["n_products"]]
@@ -115,6 +117,22 @@ fake_network <- function(markets = NULL, n_firms = 3L, n_products = 1L,
     if (final[i]) {
       outside <- 1 - sum(s)
       if (!m$outside[i]) firm_share <- firm_share / sum(s)
+      if (ces[i]) {
+        # With one nest per owner the markup depends only on its total
+        # expenditure share and the between-nest elasticity.
+        gamma <- m$alpha[i]
+        if (!is.finite(gamma) || gamma <= 1) stop("CES alpha must exceed one")
+        price <- unit[a] / (1 - 1 / (gamma - (gamma - 1) * firm_share))
+        p$price[a] <- price
+        p$delta[a] <- log(s / outside) + (gamma - 1) * log(price)
+        if (m$demand[i] == "ces_nests") {
+          p$nest[a] <- p$owner[a]
+          p$sigma[a] <- gamma + 1
+          p$delta[a] <- log(within) + (p$sigma[a] - 1) *
+            (log(price) + log((s / within) / outside) / (gamma - 1))
+        }
+        next
+      }
       price <- unit[a]
       if (!m$supply[i] %in% "auction2nd") {
         # Each generated nest belongs entirely to one owner.

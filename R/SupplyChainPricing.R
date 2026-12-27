@@ -74,10 +74,16 @@
   }
   beneficiary <- rep(NA_character_, length(ids))
   beneficiary[bilateral] <- p$owner[output[negotiated]]
+  decisions <- .sc_decisions(chain, retail, owner)
   product_map <- lapply(seq_len(nrow(p)), function(i) {
     cols <- profit_cols[[i]]
+    include <- owner[cols] == p$owner[i]
+    for (block in names(decisions$members)) {
+      if (p$owner[i] %in% decisions$members[[block]])
+        include <- include | decisions$control[cols] == block
+    }
     list(yq = match(ycols[[i]], qcols[[i]]), qp = match(qcols[[i]], cols),
-         seller = which(owner[cols] == p$owner[i]),
+         seller = which(include),
          buyer = which(beneficiary[cols] == p$owner[i]))
   })
   edge_map <- if (!isTRUE(chain$circular)) lapply(seq_len(nrow(e)), function(k) {
@@ -88,7 +94,7 @@
          xq = match(cols, qcols[[i]]), xp = match(cols, profit_cols[[i]]),
          cost = match(index[k], profit_cols[[j]]))
   })
-  list(live = live, used = used, final = final, affected = affected,
+  list(live = live, used = used, final = final, decisions = decisions, affected = affected,
        locations = locations, hcols = hcols,
        auction = auction, retail = retail,
        negotiated = negotiated, variable = variable, quotes = quotes,
@@ -149,6 +155,8 @@
   index <- layout$index
   bilateral <- layout$bilateral
   by_market <- layout$by_market
+  demand_eval <- stats::setNames(Map(.sc_final_evaluator,
+    list(chain), names(by_market), m$demand[match(names(by_market), m$id)]), names(by_market))
   quantity_markets <- intersect(names(by_market), m$id[m$supply %in% "cournot"])
   quantity <- match(unlist(by_market[quantity_markets], use.names = FALSE), retail)
   buyers <- layout$buyers
@@ -160,8 +168,11 @@
   # when solving or inverting the pricing equations.
   if (screen) {
     for (market in m$id[!is.na(m$size) & !m$outside]) {
-      if (length(unique(p$owner[by_market[[market]]])) == 1L)
-        stop("No finite retail equilibrium: single owner in market ", market,
+      rows <- by_market[[market]]
+      controllers <- if (all(rows %in% retail))
+        layout$decisions$control[match(rows, retail)] else p$owner[rows]
+      if (length(unique(controllers)) == 1L)
+        stop("No finite retail equilibrium: single owner or pricing coalition in market ", market,
              " without an outside good")
     }
   }
@@ -308,8 +319,8 @@
           else list(q = awards[p$id[i]], surplus = NA_real_)
         }
       } else {
-        nested <- m$demand[b] == "logit_nests"
-        result <- .market_bertrand(price[i], p$delta[i], m$alpha[b], m$size[b],
+        nested <- m$demand[b] %in% c("logit_nests", "ces_nests")
+        result <- demand_eval[[market]](price[i], p$delta[i], m$alpha[b], m$size[b],
                                     m$outside[b], if (nested) p$nest[i],
                                     if (nested) p$sigma[i])
         if (!profits_only && market %in% quantity_markets) {
@@ -514,10 +525,10 @@
         b <- match(market, m$id)
         r <- match(j, a)
         price <- fit$prices[match(a, retail)]
-        nested <- m$demand[b] == "logit_nests"
+        nested <- m$demand[b] %in% c("logit_nests", "ces_nests")
         return(function(w) {
           price[r] <- w
-          y <- .market_bertrand(price, p$delta[a], m$alpha[b], m$size[b],
+          y <- demand_eval[[market]](price, p$delta[a], m$alpha[b], m$size[b],
                                  m$outside[b], if (nested) p$nest[a], if (nested) p$sigma[a])
           c((w - unit[j]) * y$q[r], y$q[r] + (w - unit[j]) * y$dq[r, r])
         })
@@ -548,7 +559,7 @@
        quantity = quantity, quantity_markets = by_market[quantity_markets],
        products = p, markets = m,
        reduced_trials = reduced, source_plan = source_plan, delivered_row = delivered_row,
-       start = z0, owner = owner, groups = groups,
+       start = z0, owner = owner, decisions = layout$decisions, groups = groups,
        index = index, retail = retail, auction = auction, quotes = quotes, negotiated = negotiated,
        bilateral = bilateral)
 }
@@ -628,15 +639,18 @@ chain_flows <- function(spec) {
     })
   }
   unilateral <- setdiff(seq_along(z), game$bilateral)
-  portfolios <- split(unilateral, game$owner[unilateral])
-  probes <- if (length(qty)) function(i) NULL else game$local_trials(fit)
-  if (!length(qty) && !is.null(game$reduced_trials) && length(portfolios) &&
+  portfolios <- split(unilateral, game$decisions$control[unilateral])
+  joint <- length(game$decisions$members) > 0L
+  probes <- if (length(qty) || joint) function(i) NULL else game$local_trials(fit)
+  if (!joint && !length(qty) && !is.null(game$reduced_trials) && length(portfolios) &&
       all(fit$productivity$rcond > 1e-8) && all(fit$productivity$margin > 1e-8))
     probes <- game$reduced_trials(fit)
   deviations <- lapply(names(portfolios), function(firm) {
     idx <- portfolios[[firm]]
     probe <- probes(idx)
-    base <- fit$profits[[firm]]
+    members <- game$decisions$members[[firm]]
+    if (is.null(members)) members <- firm
+    base <- sum(fit$profits[members])
     best <- list(gain = 0, controls = z[idx], tolerance = gain_tol * max(1, abs(base)))
     trial <- function(values) {
       point <- if (!is.null(probe)) probe(values)
@@ -650,7 +664,7 @@ chain_flows <- function(spec) {
           new[k] <- .sc_inverse_final(new[k], block$p, block$m)
         }
         state <- game$account(new, full = FALSE)
-        gain <- state$profits[[firm]] - base
+        gain <- sum(state$profits[members]) - base
         gradient <- state$gradient[idx]
       } else {
         gain <- point[[1L]] - base
