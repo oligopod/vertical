@@ -46,3 +46,30 @@ test_that("second scores retain a vanishing rival and require competition", {
   expect_equal(single$surplus, 0)
   expect_equal(single$price, 1 + log(2))
 })
+
+test_that("final accounts distinguish posted terms, disagreement and fixed awards", {
+  m <- data.frame(id = c("parts", "bid"), size = c(NA, 60), alpha = c(NA, 1),
+                  supply = c("bertrand", "auction2nd"))
+  p <- data.frame(id = c("a", "x", "y"), market = c("parts", "bid", "bid"),
+                  owner = c("A", "X", "Y"), cost = 1, delta = c(NA, 3, 1))
+  g <- data.frame(product = "x", category = "part", model = "ces", elasticity = 3)
+  e <- data.frame(id = "ax", input = "a", output = "x", category = "part",
+                  weight = 1, price = 1.5, tariff = .25)
+  game <- .sc_game(supply_chain(m, p, g, e))
+  # Delivered input cost is 2, so x, y and the outside option have equal scores.
+  posted <- game$account()
+  expect_equal(posted$final[c("x", "y")], c(x = 20, y = 20))
+  expect_equal(unname(posted$dq[c("x", "y"), 1]), c(-40, 20) / 3 / .75)
+  expect_equal(posted$payments, c(x = 3, y = 1) - 3 * log(2 / 3))
+
+  # Surviving payments are keyed by product. Only a fixed award vector
+  # prevents a higher input cost from shifting wins to y and the outside.
+  fees <- c(y = 5, x = 6)
+  quote <- 1.5 + .75 * log(2)
+  fallback <- game$account(quote, payments = fees)
+  expect_equal(fallback$payments, c(x = 6, y = 5))
+  expect_equal(fallback$final[c("x", "y")], c(x = 12, y = 24))
+  frozen <- game$account(quote, payments = fees, awards = c(y = 18, x = 22))
+  expect_equal(frozen$final[c("x", "y")], c(x = 22, y = 18))
+  expect_equal(frozen$profits[["X"]], 22 * (6 - 3 - log(2)))
+})
