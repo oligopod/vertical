@@ -130,6 +130,79 @@
   }
 }
 
+# Final demand and receipts before intermediate shipments clear. The sparse
+# derivative rows use layout$ycols in both acyclic and circular networks.
+.sc_final_accounts <- function(chain, layout, demand_eval, z, unit, h, gross,
+                               payments = NULL, awards = NULL, slopes = TRUE) {
+  p <- chain$products
+  m <- chain$markets
+  retail <- layout$retail
+  by_market <- layout$by_market
+  ycols <- layout$ycols
+  price <- y <- stats::setNames(numeric(nrow(p)), p$id)
+  price[retail] <- z[seq_along(retail)]
+  surplus <- stats::setNames(numeric(sum(!is.na(m$alpha))), m$id[!is.na(m$alpha)])
+  dy <- dp <- lapply(lengths(ycols), numeric)
+  for (market in names(by_market)) {
+    i <- by_market[[market]]
+    b <- match(market, m$id)
+    if (m$supply[b] == "auction2nd") {
+      if (is.null(payments)) {
+        result <- .market_auction(unit[i], p$delta[i], m$alpha[b], m$size[b],
+                                  p$owner[i], m$outside[b])
+        price[i] <- result$price
+        # A bilateral negotiation takes bids and payments as given,
+        # as in the linked auction equations. Posted offers instead
+        # enter the cost-based auction allocation and payment rule.
+        if (slopes) {
+          cols <- ycols[[i[1L]]]
+          du <- matrix(0, length(i), length(cols))
+          for (k in layout$auction_edges[[market]]) {
+            r <- match(layout$output[k], i)
+            cidx <- match(layout$index[k], cols)
+            du[r, cidx] <- du[r, cidx] + h[k] * gross[k]
+          }
+          wins <- result$dq %*% du
+          paid <- result$dp %*% du
+          for (r in seq_along(i)) {
+            dy[[i[r]]] <- wins[r, ]
+            dp[[i[r]]] <- paid[r, ]
+          }
+        }
+      } else {
+        # Under disagreement the available set changes. Keep surviving
+        # payments fixed and redistribute wins. Within an agreement
+        # deviation, both wins and payments stay at their current levels.
+        price[i] <- payments[p$id[i]]
+        result <- if (is.null(awards))
+          .market_bertrand(unit[i], p$delta[i], m$alpha[b], m$size[b], m$outside[b])
+        else list(q = awards[p$id[i]], surplus = NA_real_)
+      }
+    } else {
+      nested <- m$demand[b] %in% c("logit_nests", "ces_nests")
+      result <- demand_eval[[market]](price[i], p$delta[i], m$alpha[b], m$size[b],
+                                  m$outside[b], if (nested) p$nest[i],
+                                  if (nested) p$sigma[i])
+      if (slopes && m$supply[b] %in% "cournot") {
+        # Use prices as root coordinates, quantities as strategic controls.
+        inverse <- .sc_inverse_final(result$q, p[i, ], m[b, ], slopes = TRUE)
+        for (r in seq_along(i)) {
+          dy[[i[r]]][r] <- 1
+          dp[[i[r]]] <- inverse[r, ]
+        }
+      } else if (slopes) for (r in seq_along(i)) dy[[i[r]]] <- result$dq[r, ]
+    }
+    y[i] <- result$q
+    surplus[market] <- result$surplus
+  }
+  offset <- chain$surplus_offset
+  if (length(offset)) {
+    common <- intersect(names(surplus), names(offset))
+    surplus[common] <- surplus[common] + offset[common]
+  }
+  list(price = price, y = y, surplus = surplus, dy = dy, dp = dp)
+}
+
 .sc_game <- function(chain, screen = FALSE, agreements = TRUE, certify = screen,
                      conditional = FALSE) {
   p <- chain$products
@@ -219,7 +292,6 @@
   })
   if (!compact) source_plan <- .sc_source_plan(groups, index)
   pool <- anyDuplicated(source_plan) > 0L
-  auction_edges <- layout$auction_edges
   ycols <- layout$ycols
   qcols <- layout$qcols
   xcols <- layout$xcols
@@ -253,10 +325,6 @@
     w <- e$price
     w[variable] <- z[index[variable]]
     d <- w * gross + e$duty
-    price <- y <- stats::setNames(numeric(nrow(p)), p$id)
-    price[retail] <- z[seq_along(retail)]
-    surplus <- stats::setNames(numeric(sum(!is.na(m$alpha))), m$id[!is.na(m$alpha)])
-    dy <- dp <- lapply(lengths(ycols), numeric)
     h <- x <- stats::setNames(numeric(nrow(e)), e$id)
     unit <- p$cost
     if (compact) {
@@ -283,63 +351,13 @@
         unit[j] <- unit[j] + group$cat$requirement * src$P
       }
     }
-    for (market in names(by_market)) {
-      i <- by_market[[market]]
-      b <- match(market, m$id)
-      if (m$supply[b] == "auction2nd") {
-        if (is.null(payments)) {
-          result <- .market_auction(unit[i], p$delta[i], m$alpha[b], m$size[b],
-                                    p$owner[i], m$outside[b])
-          price[i] <- result$price
-          # A bilateral negotiation takes bids and payments as given,
-          # as in the linked auction equations. Posted offers instead
-          # enter the cost-based auction allocation and payment rule.
-          if (!profits_only) {
-            cols <- ycols[[i[1L]]]
-            du <- matrix(0, length(i), length(cols))
-            for (k in auction_edges[[market]]) {
-              r <- match(output[k], i)
-              cidx <- match(index[k], cols)
-              du[r, cidx] <- du[r, cidx] + h[k] * gross[k]
-            }
-            wins <- result$dq %*% du
-            paid <- result$dp %*% du
-            for (r in seq_along(i)) {
-              dy[[i[r]]] <- wins[r, ]
-              dp[[i[r]]] <- paid[r, ]
-            }
-          }
-        } else {
-          # Under disagreement the available set changes. Keep surviving
-          # payments fixed and redistribute wins. Within an agreement
-          # deviation, both wins and payments stay at their current levels.
-          price[i] <- payments[p$id[i]]
-          result <- if (is.null(awards))
-            .market_bertrand(unit[i], p$delta[i], m$alpha[b], m$size[b], m$outside[b])
-          else list(q = awards[p$id[i]], surplus = NA_real_)
-        }
-      } else {
-        nested <- m$demand[b] %in% c("logit_nests", "ces_nests")
-        result <- demand_eval[[market]](price[i], p$delta[i], m$alpha[b], m$size[b],
-                                    m$outside[b], if (nested) p$nest[i],
-                                    if (nested) p$sigma[i])
-        if (!profits_only && market %in% quantity_markets) {
-          # Use prices as root coordinates, quantities as strategic controls.
-          inverse <- .sc_inverse_final(result$q, p[i, ], m[b, ], slopes = TRUE)
-          for (r in seq_along(i)) {
-            dy[[i[r]]][r] <- 1
-            dp[[i[r]]] <- inverse[r, ]
-          }
-        } else if (!profits_only) for (r in seq_along(i)) dy[[i[r]]] <- result$dq[r, ]
-      }
-      y[i] <- result$q
-      surplus[market] <- result$surplus
-    }
-    offset <- chain$surplus_offset
-    if (length(offset)) {
-      common <- intersect(names(surplus), names(offset))
-      surplus[common] <- surplus[common] + offset[common]
-    }
+    sales <- .sc_final_accounts(chain, layout, demand_eval, z, unit, h, gross,
+                                payments, awards, slopes = !profits_only)
+    price <- sales$price
+    y <- sales$y
+    surplus <- sales$surplus
+    dy <- sales$dy
+    dp <- sales$dp
     if (!is.null(blocks)) {
       cleared <- .sc_clear(blocks, h, y, keep_systems = !profits_only)
       q <- cleared$q
