@@ -17,7 +17,7 @@ A list with seven elements.
   \item{cost, wholesale}{Base marginal processing cost and wholesale
   beef price in dollars per retail pound.}
   \item{costIncrement}{Additional marginal processing cost per retail
-  pound by plant, calculated in an external reconstruction using the
+  pound by plant, calculated in the national reconstruction using the
   published parameters. Treat these modeled values as fixed in the example.}
   \item{contracts}{Share of supply committed under contracts by region
   from supplementary Table S3. Index by \code{counties$region}.}
@@ -49,16 +49,22 @@ paper. These links describe opportunities to trade. Actual shipments
 are unobserved. Positive capacities from supplementary Table S1 total
 106,334.5 head per day versus 106,565 in Table 1.
 
-The paper reports an average price of 142.66 dollars per live
-hundredweight, a 152-mile haul and a 3.69 dollar markdown. Weighting
-bids by total modeled purchases, the external reconstruction with
-the published parameters gives 145.93, 97.4 and 2.41 respectively.
-Refitting sensitivity and base cost to the first two targets gives
-22.32 and 0.3625, with a 4.47 dollar markdown. The discrepancy remains
-unresolved. Consistent unit conversions preserve the equilibrium.
-Interpreting 56.28 as a live-pound coefficient and multiplying by
-the retail yield of 0.417 gives 23.47, a different calibration that
-also fails to match all three outcomes.
+The national reconstruction does not replicate Tables 3 and 4.
+With published parameters and weights equal to total purchases,
+the mean nominal bid is 145.93 dollars per live hundredweight, the
+mean haul is 97.4 miles and the markdown is 2.41 dollars. The paper
+reports 142.66, 152 and 3.69, respectively. Weighting only by spot
+purchases gives 107.8 miles. Refitting price sensitivity and base
+cost to price and distance gives 22.32 and 0.3625, but predicts a
+4.47 dollar markdown. The data retain the published parameters.
+
+If bids, markdowns, capacity effects and distances use the same
+weights, the paper's reported means imply freight of 3.29 dollars per
+live hundredweight. At 152 miles the published freight formula permits
+at most 2.67 dollars. The original weighting and pricing conventions
+remain unresolved. See the
+\href{https://github.com/oligopod/vertical/blob/main/data-raw/spatialBeef.md}{national reconstruction}
+for the calculation, alternative weights and reproduction commands.
 
 The example isolates the ownership component of the markdown in
 Morrill County, Nebraska. It holds processing costs fixed and omits

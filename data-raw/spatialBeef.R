@@ -5,7 +5,8 @@
 # Unzip the national counties (2021 and 2022) and place (2022) files from
 # https://www2.census.gov/geo/docs/maps-data/data/gazetteer/YYYY_Gazetteer/
 # spatialBeef.csv pairs Table S1 capacities with Gazetteer place IDs and
-# fixed cost increments from the external published-parameter reconstruction.
+# processing cost increments. Run data-raw/check-spatialBeef.R to verify
+# these increments against a fresh national solve with published parameters.
 spatialBeef <- local({
   path <- Sys.getenv("BEEF_RAW", ".")
   gaz <- function(year, type) {
