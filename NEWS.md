@@ -1,3 +1,9 @@
+# vertical 0.3.1.9035
+
+- Reproduce the national `spatialBeef` calculations from the underlying
+  county and plant data. Document the remaining discrepancy with the
+  paper and check how aggregation and recalibration affect the results.
+
 # vertical 0.3.1.9034
 
 - Use flat or nested CES final demand with Bertrand pricing and supplied
