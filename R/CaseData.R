@@ -11,10 +11,20 @@
 #' divided by total volume across the nine observed collector-disposal pairs.
 #' This assigns all baseline volume to those pairs.
 #'
-#' Each average uses the volume shares from the corresponding equilibrium,
-#' so changes reflect shifts in volume as well as prices. Compare the
-#' results with the paper's simulations in Section 4.2. The data do not
-#' show the volume divested at each facility.
+#' The model pools collectors' bargaining weights by disposal supplier
+#' (\code{constrain = "wholesaler"}). When Republic buys Santek, the fee
+#' that Republic paid Santek becomes an internal transfer. Santek's fees
+#' to rival collectors rise by about 89 percent and Waste Connections'
+#' external fees rise by 22 percent. Section 4.2 of the paper reports
+#' increases of 88 and 22 percent, respectively.
+#'
+#' Why does the average disposal price fall by 3.18 percent? The first
+#' comparison weights each route by its share of volume in that period.
+#' Both the transfer price and the mix of routes change. Holding premerger
+#' volumes fixed gives a 9.26 percent increase across all routes and a
+#' 63.88 percent increase on routes that remain external. The data do
+#' not show how much volume was divested at each facility. See the
+#' \href{https://github.com/oligopod/ioverse/blob/main/experiments/case-replication/republic.md}{independent checks of weighting and divestitures}.
 #'
 #' On July 1, 2021, a federal court entered a final judgment requiring
 #' divestitures, including collection and disposal assets in the Chattanooga
@@ -47,8 +57,24 @@
 #'   vapply(calcPrices(fit, pre = pre), stats::weighted.mean,
 #'          numeric(1), w = weights)
 #' }
+#' # Upstream disposal and downstream collection, each with its own period's volumes.
 #' cbind(changePct = 100 * (average(FALSE) / average(TRUE) - 1),
 #'       paperPct = c(up = -2.8, down = 12))
+#'
+#' # Disposal prices in dollars per ton. Separate internal transfers from rival fees.
+#' before <- calcPrices(fit, pre = TRUE)$up
+#' after <- calcPrices(fit, pre = FALSE)$up
+#' external <- combine(d$disposal) != combine(d$collection)
+#' status <- ifelse(d$disposal == d$collection, "self-supply",
+#'                  ifelse(external, "external", "newly internal"))
+#' data.frame(d[c("disposal", "collection")], status, before, after,
+#'            changePct = 100 * (after / before - 1), row.names = NULL)
+#'
+#' # Price indices hold the same volumes on both sides of the comparison.
+#' tons <- d$volume[external]
+#' 100 * c(allPre = calcPriceDelta(fit, market = TRUE, index = "laspeyres")$up,
+#'         allPost = calcPriceDelta(fit, market = TRUE, index = "paasche")$up,
+#'         externalPre = sum(tons * after[external]) / sum(tons * before[external]) - 1)
 "republicSantek"
 
 #' Tempur Sealy, Mattress Firm and raising rivals' costs
@@ -66,14 +92,25 @@
 #' Third-party mattresses sold at Mattress Firm accounted for 8.8 percent
 #' of US unit sales at or above 2,000 dollars. That share measures sales at
 #' risk if Mattress Firm drops those products. The FTC expert modeled five
-#' scenarios for suppliers' access to Mattress Firm. The court questioned
-#' that model. The RRC example below examines a separate question about
-#' wholesale prices.
+#' scenarios for suppliers' access to Mattress Firm. The court rejected
+#' that model. The example keeps access open, so its price changes answer
+#' a different question from the FTC expert's foreclosure benchmarks.
 #'
 #' The example groups private labels with Tempur Sealy, combines rival
 #' suppliers and treats all other stores as one competing retailer. It
-#' varies Tempur Sealy's assumed share of sales at that retailer and
-#' reports the wholesale and retail price changes for its mattresses there.
+#' varies Tempur Sealy's assumed share of sales at that retailer (\code{mix}).
+#' The low scenario assigns the entire combined 16.3 percent to Tempur
+#' Sealy and uses the opinion's 24.8 percent wholesale share on the same
+#' basis. This implies a mix of about 11.35 percent. Private labels and
+#' differences in share definitions make this an illustrative calculation.
+#'
+#' At a mix of 25 percent, the retail price of Tempur Sealy mattresses
+#' rises 1.97 percent at the competing retailer and falls 10.47 percent at
+#' Mattress Firm. Integration lets the firm earn both margins on its own
+#' sales. Across all four products the retail price index falls 3.78 percent
+#' using postmerger volumes. Compensating variation (\code{CV}) is in dollars
+#' per potential buyer. A negative value indicates a consumer gain. See
+#' the \href{https://github.com/oligopod/ioverse/blob/main/experiments/case-replication/tempur.md}{independent checks of substitution and bargaining assumptions}.
 #'
 #' The public exhibits do not identify prices, margins or bargaining
 #' weights for each supplier and retailer pair. The example assumes a 20
@@ -94,8 +131,9 @@
 #' scenarios (SSB denotes Serta Simmons Bedding), average retail price
 #' changes in percent (\code{priceLow}, \code{priceHigh}) and annual
 #' consumer harm in millions of dollars (\code{harmLow}, \code{harmHigh}).
-#' @source U.S. District Court for the Southern District of Texas (2025), FTC v. Tempur Sealy, No. 4:24-cv-02508, Document 515, p. 80
-#' (PDX5, slide 46) and pp. 92-93 (Exhibits 5976 and 5977),
+#' @source U.S. District Court for the Southern District of Texas (2025), FTC v. Tempur Sealy, No. 4:24-cv-02508, Document 515,
+#' p. 77 (wholesale share), p. 80 (PDX5, slide 46), p. 86 (ruling on the
+#' price model) and pp. 92-93 (Exhibits 5976 and 5977),
 #' \url{https://www.govinfo.gov/content/pkg/USCOURTS-txsd-4_24-cv-02508/pdf/USCOURTS-txsd-4_24-cv-02508-1.pdf}.
 #' Related theory: \insertCite{bisceglia2026;textual}{vertical}.
 #' @references \insertAllCited{}
@@ -120,13 +158,20 @@
 #'   merger <- vertical::counterfactual(ownership = list(
 #'     down = ifelse(retailer == "MF", "TS", retailer)))
 #'   fit <- vertical::simulate(base, merger)
-#'   # Track the same TS product at the independent retailer in both states.
-#'   j <- supplier == "TS" & retailer == "Other"
+#'   other <- supplier == "TS" & retailer == "Other"
+#'   mf <- supplier == "TS" & retailer == "MF"
 #'   change <- calcPriceDelta(fit)
-#'   100 * c(wholesale = change$up[j], retail = change$down[j])
+#'   market <- calcPriceDelta(fit, market = TRUE)
+#'   data.frame(mix = otherMix,
+#'              tsWholesaleOtherPct = 100 * change$up[other],
+#'              tsRetailOtherPct = 100 * change$down[other],
+#'              tsRetailMFPct = 100 * change$down[mf],
+#'              wholesaleIndexPct = 100 * market$up,
+#'              retailIndexPct = 100 * market$down,
+#'              cvDollars = CV(fit))
 #' }
-#' mix <- c(0.25, 0.40, 0.55)
-#' data.frame(mix, t(vapply(mix, rrc, numeric(2))))
+#' low <- with(as.list(tempurSealy$shares), (0.248 - combined) / otherRetailers)
+#' do.call(rbind, lapply(c(low, 0.25, 0.40, 0.55), rrc))
 "tempurSealy"
 
 #' Mergers across labor and product markets

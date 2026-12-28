@@ -30,10 +30,20 @@ include only one collection margin. Each input share is a pair's volume
 divided by total volume across the nine observed collector-disposal pairs.
 This assigns all baseline volume to those pairs.
 
-Each average uses the volume shares from the corresponding equilibrium,
-so changes reflect shifts in volume as well as prices. Compare the
-results with the paper's simulations in Section 4.2. The data do not
-show the volume divested at each facility.
+The model pools collectors' bargaining weights by disposal supplier
+(\code{constrain = "wholesaler"}). When Republic buys Santek, the fee
+that Republic paid Santek becomes an internal transfer. Santek's fees
+to rival collectors rise by about 89 percent and Waste Connections'
+external fees rise by 22 percent. Section 4.2 of the paper reports
+increases of 88 and 22 percent, respectively.
+
+Why does the average disposal price fall by 3.18 percent? The first
+comparison weights each route by its share of volume in that period.
+Both the transfer price and the mix of routes change. Holding premerger
+volumes fixed gives a 9.26 percent increase across all routes and a
+63.88 percent increase on routes that remain external. The data do
+not show how much volume was divested at each facility. See the
+\href{https://github.com/oligopod/ioverse/blob/main/experiments/case-replication/republic.md}{independent checks of weighting and divestitures}.
 
 On July 1, 2021, a federal court entered a final judgment requiring
 divestitures, including collection and disposal assets in the Chattanooga
@@ -58,8 +68,24 @@ average <- function(pre) {
   vapply(calcPrices(fit, pre = pre), stats::weighted.mean,
          numeric(1), w = weights)
 }
+# Upstream disposal and downstream collection, each with its own period's volumes.
 cbind(changePct = 100 * (average(FALSE) / average(TRUE) - 1),
       paperPct = c(up = -2.8, down = 12))
+
+# Disposal prices in dollars per ton. Separate internal transfers from rival fees.
+before <- calcPrices(fit, pre = TRUE)$up
+after <- calcPrices(fit, pre = FALSE)$up
+external <- combine(d$disposal) != combine(d$collection)
+status <- ifelse(d$disposal == d$collection, "self-supply",
+                 ifelse(external, "external", "newly internal"))
+data.frame(d[c("disposal", "collection")], status, before, after,
+           changePct = 100 * (after / before - 1), row.names = NULL)
+
+# Price indices hold the same volumes on both sides of the comparison.
+tons <- d$volume[external]
+100 * c(allPre = calcPriceDelta(fit, market = TRUE, index = "laspeyres")$up,
+        allPost = calcPriceDelta(fit, market = TRUE, index = "paasche")$up,
+        externalPre = sum(tons * after[external]) / sum(tons * before[external]) - 1)
 }
 \references{
 \insertAllCited{}
