@@ -38,6 +38,11 @@ per live hundredweight (cwt), multiplying by 41.7 as in footnote 16.
 There are 34,625 eligible county–plant pairs compared with 34,669 in the
 paper. County and plant-town reference points approximate locations.
 The model assigns purchases to these links. Actual shipments are unobserved.
+As a sensitivity check, raising the eligibility radius to about 650.76 miles
+matches the published count. Scaling the other 20 plants proportionally to
+the Table 1 total of 18,415 head/day also matches aggregate capacity. Together
+these changes give 97.37 miles. Matching the counts cannot recover the
+original locations or link identities.
 
 First solve for purchases without contracts. Fix the regional fraction of
 each link's purchases under contracts, then solve again for spot bids and
@@ -66,6 +71,18 @@ index instead gives an overall average payment of $145.91/cwt.
 | Published parameters, reconstructed | 56.28 | 0.3608 | 145.93 | 97.43 | 2.41 |
 | Multiply sensitivity alone by 0.417 | 23.47 | 0.3608 | 143.00 | 147.43 | 4.30 |
 | Fit bid and miles | 22.32 | 0.3625 | 142.66 | 152 | 4.47 |
+
+Each of the five groups in Table 4 has a shorter reconstructed haul. The
+two-moment refit brings all five within 4.1 miles of the paper, even though
+it uses only national targets. All five refitted markdowns are too high.
+
+| Plant group | Paper miles | Reconstructed miles | Refitted miles | Paper markdown ($/cwt) | Refitted markdown ($/cwt) |
+|---|---:|---:|---:|---:|---:|
+| JBS | 168 | 111.53 | 170.40 | 3.81 | 4.56 |
+| Tyson | 138 | 86.28 | 135.50 | 4.58 | 5.19 |
+| Cargill | 136 | 81.28 | 136.14 | 3.83 | 4.76 |
+| National Beef | 150 | 94.05 | 148.12 | 3.78 | 4.56 |
+| Other | 172 | 119.38 | 176.03 | 2.41 | 2.92 |
 
 Multiplying only the coefficient by retail yield changes the model.
 A consistent price-unit conversion leaves logit probabilities unchanged.

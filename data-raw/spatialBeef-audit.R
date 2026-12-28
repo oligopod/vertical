@@ -4,7 +4,7 @@
 # Base R only. Solves the bid first-order conditions in the paper. No packaged
 # cost increments enter the solver. They serve as an independent regression check.
 
-beef_equilibrium <- function(x, alpha = x$alpha, base = x$cost) {
+beef_equilibrium <- function(x, alpha = x$alpha, base = x$cost, match_totals = FALSE) {
   plants <- x$plants
   counties <- x$counties
   J <- nrow(plants)
@@ -15,7 +15,16 @@ beef_equilibrium <- function(x, alpha = x$alpha, base = x$cost) {
     cbind(cos(y) * cos(a), cos(y) * sin(a), sin(y))
   }
   distance <- 3958.76 * acos(tcrossprod(xyz(plants), xyz(counties)))
-  links <- which(distance <= 650, arr.ind = TRUE)
+  cutoff <- 650
+  if (match_totals) {
+    # Sensitivity only. Match the link count and the Table 1 fringe total,
+    # without claiming to identify the original links or plant capacities.
+    fringe <- !plants$firm %in% c("JBS", "Tyson", "Cargill", "National")
+    plants$daily[fringe] <- plants$daily[fringe] * 18415 / sum(plants$daily[fringe])
+    cutoff <- mean(sort(distance)[34669:34670])
+    stopifnot(sum(distance <= cutoff) == 34669L, abs(sum(plants$daily) - 106565) < 1e-6)
+  }
+  links <- which(distance <= cutoff, arr.ind = TRUE)
   j <- links[, 1]
   i <- links[, 2]
   miles <- distance[links]
@@ -104,8 +113,8 @@ beef_equilibrium <- function(x, alpha = x$alpha, base = x$cost) {
   purchases <- fit$spot + contracts
   stopifnot(max(abs(by_county(purchases) - counties$sales)) < 1e-6)
 
-  # Tables 3 and 4 report nominal bids and distances. Compare weighting
-  # conventions and separately compute actual payments for indexed cattle.
+  # Compare nominal bids with Table 3 and distances with Table 4. The
+  # weighting and treatment of indexed payments are not fully specified.
   summarize <- function(w) {
     avg <- function(a) weighted.mean(a, w)
     c(bid = 41.7 * avg(fit$bid), miles = avg(miles),
@@ -126,6 +135,18 @@ beef_equilibrium <- function(x, alpha = x$alpha, base = x$cost) {
        iterations = c(initial = initial$iterations, baseline = fit$iterations))
 }
 
+# Table 4 reports plant groups. Weight each link by total modeled purchases.
+beef_groups <- function(x, fit) {
+  l <- fit$links
+  firms <- c("JBS", "Tyson", "Cargill", "National", "Other")
+  group <- match(x$plants$firm[l$plant], firms, nomatch = 5L)
+  w <- rowsum(l$purchases, group)
+  avg <- function(z) as.vector(rowsum(l$purchases * z, group) / w)
+  data.frame(row.names = firms, paper_miles = c(168, 138, 136, 150, 172),
+             miles = avg(l$miles), paper_markdown = c(3.81, 4.58, 3.83, 3.78, 2.41),
+             markdown = 41.7 * avg(l$markdown))
+}
+
 # Optional two-moment calibration. The markdown is held out. Use a secant
 # update with residuals ordered as miles and dollars per live hundredweight.
 beef_refit <- function(x) {
@@ -136,7 +157,7 @@ beef_refit <- function(x) {
     fit <- beef_equilibrium(x, theta[1], theta[2])
     residual <- fit$diagnostics["purchases", names(target)] - target
     if (max(abs(residual)) < 1e-5) {
-      return(c(theta, fit$diagnostics["purchases", c("bid", "miles", "markdown")]))
+      return(list(parameters = theta, fit = fit))
     }
     if (k > 1L) {
       jac <- jac + tcrossprod(as.vector(residual - previous - jac %*% step), step) / sum(step^2)
@@ -164,12 +185,18 @@ if (sys.nframe() == 0L) {
             max(abs(fit$diagnostics["purchases", 1:3] -
                     c(145.927961, 97.434413, 2.405547))) < 1e-5)
   print(fit$diagnostics)
+  print(beef_groups(x, fit))
   cat(sprintf("Actual payments $%.4f/cwt, largest cost error %.3g, largest residual %.3g\n",
               fit$paid, err, fit$max_residual))
   if ("--refit" %in% args) {
+    cat("Sensitivity matching Table 1 capacity and the eligible link count\n")
+    print(beef_equilibrium(x, match_totals = TRUE)$diagnostics["purchases", ])
     cat("Alternative price sensitivity (56.28 x 0.417), with all other inputs fixed\n")
     print(beef_equilibrium(x, x$alpha * .417)$diagnostics["purchases", ])
     cat("Two-moment calibration\n")
-    print(beef_refit(x))
+    refit <- beef_refit(x)
+    print(refit$parameters)
+    print(refit$fit$diagnostics["purchases", ])
+    print(beef_groups(x, refit$fit))
   }
 }
