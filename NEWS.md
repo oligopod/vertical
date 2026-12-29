@@ -1,3 +1,13 @@
+# vertical 0.3.1.9036
+
+- Vertical simulations reject unknown solver options before solving, and
+  calibration errors identify invalid observation vectors.
+- Tariff rates must be finite and below one. Use zero in place of missing
+  rates and omit a tier to keep its current rates. Graph contracts support
+  negative rates as subsidies and record them in the duty ledger.
+- Historical optimizer checks match each independently calibrated fit and
+  all its scenarios to one archived run and verify their equilibrium residuals.
+
 # vertical 0.3.1.9035
 
 - Reproduce the national `spatialBeef` calculations from the underlying

@@ -7,6 +7,9 @@
   .vertical_assert_model(model)
   if ("retailer_objective" %in% names(dots))
     stop("Select retailer_objective in calibrate() or update() before simulation.")
+  policy <- .vertical_policy_state(model)
+  allowed <- c("priceStart", if (!is.null(policy)) "policy_control")
+  .vertical_check_options(dots, allowed, "Vertical simulation")
   ownerPost <- .vertical_resolve_owner(model, ownership)
   mcDelta <- .vertical_validate_costs(model, costs)
   if (any(mcDelta$up > 0, na.rm = TRUE) ||
@@ -28,16 +31,15 @@
   physical <- calcMC(model, pre = FALSE)
   model@up@mcPost <- physical$up
   model@down@mcPost <- physical$down
-  if (is.null(.vertical_policy_state(model))) {
+  if (is.null(policy)) {
     # Keep overrides local to the solve, including when a path is resumed.
     trial <- model
     if ("priceStart" %in% names(dots)) {
       start <- .vertical_price_start(model, dots[["priceStart"]])
       trial@up@priceStart <- start$up
       trial@down@priceStart <- start$down
-      dots$priceStart <- NULL
     }
-    prices <- do.call(calcPrices, c(list(trial, pre = FALSE), dots))
+    prices <- calcPrices(trial, pre = FALSE)
   } else {
     prices <- do.call(.vertical_policy_solve,
       c(list(model, pre = FALSE), dots))

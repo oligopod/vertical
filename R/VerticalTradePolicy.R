@@ -16,8 +16,11 @@ setClass("VerticalTradeFit", contains = "VerticalFit",
 #' Tariffs are fractions of gross purchaser prices, with seller
 #' receipts `(1 - tariff) * price`. Convert a statutory rate `a` using
 #' `tariff_rate(a)`, so `tariff_rate(.25)` gives 0.20. Quotas are multiples of the originating
-#' fitted physical quantity. Missing tiers default to zero tariffs and
-#' infinite quotas. Policy changes use the antitrust Counterfactual API.
+#' fitted physical quantity. Omitted tiers start at zero tariffs and infinite
+#' quotas, and retain their rates and quotas during updates. Tariff rates must
+#' be finite and below one. Negative rates represent subsidies. Replace explicit
+#' `NA` or `NaN` tariff rates with zero for no tariff. Policy changes use the
+#' antitrust Counterfactual API.
 #' @param object A fitted `VerticalFit` or a calibrated two-tier
 #'   `SupplyChainFit` with one unit input per product.
 #' @param tariffPre,quotaPre Optional named lists with `up` and `down`
@@ -85,17 +88,20 @@ setGeneric("as_vertical_trade_fit", function(object, ...)
 .vertical_policy_vector <- function(value, n, kind, name) {
   default <- if (kind == "tariff") 0 else Inf
   if (is.null(value)) value <- rep(default, n)
+  if (kind == "tariff" && anyNA(value)) {
+    stop("'", name, "' must not contain missing tariff rates. Use zero for no tariff.")
+  }
   if (!is.numeric(value) || !is.null(dim(value)) ||
       !length(value) || !length(value) %in% c(1L, n)) {
     stop("'", name, "' must be a numeric scalar or length-k vector")
   }
   if (length(value) == 1L) value <- rep(value, n)
-  value[is.na(value)] <- default
   if (kind == "tariff" && (any(!is.finite(value)) || any(value >= 1))) {
     stop("'", name, "' must be finite and less than 1")
   }
-  if (kind == "quota" && any(value < 0)) {
-    stop("'", name, "' must be non-negative, with Inf unconstrained")
+  if (kind == "quota") {
+    value[is.na(value)] <- default
+    if (any(value < 0)) stop("'", name, "' must be non-negative, with Inf unconstrained")
   }
   value
 }

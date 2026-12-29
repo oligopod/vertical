@@ -125,3 +125,52 @@ test_that("tier starts reach both solvers without changing the baseline or fixed
   expect_error(simulate(fit, owner, isMax = TRUE), "isMax")
   expect_error(simulate(fit, owner, solver = "zeta"), "solver")
 })
+
+test_that("simulation rejects unsupported options before either tier solver runs", {
+  fit <- reporting_fit()
+  policy <- as_vertical_trade_fit(fit)
+  owner <- list(down = c("D1", "D1", "D3", "D4"))
+  cf <- counterfactual(ownership = owner)
+  last <- simulate(fit, cf)
+  policy_last <- simulate(policy, cf)
+  testthat::local_mocked_bindings(.vertical_solver_attempt = function(...) {
+    stop("solver should not run")
+  }, .package = "vertical")
+
+  expect_error(simulate(fit, cf, bogus = 1, control.eq = list(maxit = 1)),
+               "bogus.*control.eq")
+  expect_error(simulate(fit, owner, quiet = TRUE), "quiet")
+  expect_error(simulate_steps(fit, last, cf@steps, method = 1), "method")
+  expect_error(calcPrices(last, FALSE, bogus = 1), "bogus")
+  expect_error(simulate(policy, cf, control.eq = list(maxit = 1)), "control.eq")
+  expect_error(simulate_steps(policy, policy_last, cf@steps,
+                              policy_control = list(max_it = 1)), "max_it")
+})
+
+test_that("calibrated equilibrium controls reach the default and fallback solvers", {
+  controls <- list(maxit = 200L, M = 10, tol = 1e-9, NM = FALSE)
+  fit <- update(reporting_fit(), control.equ = controls)
+  owner <- list(down = c("D1", "D1", "D3", "D4"))
+  attempt <- vertical:::.vertical_solver_attempt
+  calls <- list()
+  testthat::local_mocked_bindings(.vertical_solver_attempt = function(start, fn, method,
+      control, ...) {
+    calls[[method]] <<- control
+    if (method != "BBsolve") return(list(residual = Inf))
+    attempt(start, fn, method, control, ...)
+  }, .package = "vertical")
+  result <- simulate(fit, owner)
+  expect_identical(calls$Broyden$maxit, controls$maxit)
+  expect_identical(calls$BBsolve, controls)
+  expect_lt(max(abs(vertical_price_residual(result))), 1e-7)
+})
+
+test_that("calibration errors identify the offending observations", {
+  fit <- reporting_fit()
+  expect_error(update(fit, shares = c(.15, .20, .12, NA)), "'shares'.*finite")
+  expect_error(update(fit, prices = fit@observed$prices[-1]), "'prices'.*shares")
+  expect_error(update(fit, pricesUp = fit@observed$pricesUp[-1]), "'pricesUp'.*shares")
+  expect_error(update(fit, margins = fit@observed$margins[-1]), "'margins'.*shares")
+  expect_error(update(fit, ownerPreUp = c("U1", "U2")), "'ownerPreUp'.*shares")
+  expect_s4_class(update(fit, labels = list(letters[1:4])), "VerticalFit")
+})

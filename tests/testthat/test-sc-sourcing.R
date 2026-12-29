@@ -103,6 +103,7 @@ test_that("conditional inverse recovers delivered prices and its Jacobian", {
 test_that("conditional Cournot checks net prices and unilateral quantities", {
   for (model in c("ces", "logit")) {
     z <- source_case(model)
+    z$e$tariff[3] <- -.15
     fit <- sc_cournot(z$cat, z$e, 6, c(blue = 1.5, red = 1))
     expect_equal(unname(fit$price), (unname(fit$d) - z$e$duty) * (1 - z$e$tariff))
     expect_equal(unname(fit$price[2]), 2.5)

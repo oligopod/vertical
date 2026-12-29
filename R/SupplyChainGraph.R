@@ -54,6 +54,15 @@
 
 .sc_graph_price <- function(edges) edges$price / (1 - edges$tariff) + edges$duty
 
+.sc_validate_tariff <- function(rate, ids) {
+  invalid <- if (!is.numeric(rate)) seq_along(rate) else
+    which(!is.finite(rate) | rate >= 1)
+  if (length(invalid)) {
+    stop("Invalid edge tariff for ", paste(ids[invalid], collapse = ", "),
+         ". Rates must be finite and less than 1. Use zero for no tariff.")
+  }
+}
+
 # Encode product IDs as integers before joining. No delimiter restrictions
 # on user-supplied IDs or category names, even with repeated category labels.
 .sc_group_index <- function(categories, edges, ids) {
@@ -341,10 +350,11 @@ supply_chain <- function(markets, products, categories = data.frame(),
       any(!is.na(e$power) & (!e$conduct %in% c("bargain", "internal") |
                              e$power <= 0 | e$power >= 1)))
     stop("Bargaining links require buyer power strictly between zero and one")
-  if (anyNA(e[c("price", "tariff", "duty")]) ||
-      any(e$price <= 0 | e$tariff < 0 | e$tariff >= 1 | e$duty < 0) ||
-      any(!is.finite(.sc_graph_price(e))))
-    stop("Invalid edge price, tariff or duty")
+  .sc_validate_tariff(e$tariff, e$id)
+  delivered <- .sc_graph_price(e)
+  if (anyNA(e[c("price", "duty")]) || any(e$price <= 0 | e$duty < 0) ||
+      any(!is.finite(delivered) | delivered <= 0))
+    stop("Invalid edge price or duty. Delivered prices must be positive and finite.")
   for (rows in split(seq_len(nrow(e)), e$control)) {
     if (length(rows) > 1L && (any(e$conduct[rows] != "posted") ||
         length(unique(e$input[rows])) != 1L || length(unique(e$price[rows])) != 1L))

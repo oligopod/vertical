@@ -110,6 +110,31 @@ setClass(
     stop("'nests' must be supplied with one nonmissing nest label per product.")
 }
 
+.vertical_validate_observations <- function(prices, shares, margins, ownerPre, dots) {
+  if (!is.numeric(shares) || !is.null(dim(shares)) || !length(shares) ||
+      any(!is.finite(shares) | shares <= 0 | shares > 1)) {
+    stop("'shares' must be a numeric vector with finite values in (0, 1].")
+  }
+  vectors <- c(list(prices = prices, margins = margins, ownerPre = ownerPre),
+    dots[intersect(names(dots), c("pricesUp", "marginsUp", "ownerPreUp", "labels",
+      "priceStartUp", "priceStartDown"))])
+  for (name in names(vectors)) {
+    value <- vectors[[name]]
+    if (name == "labels" && is.list(value)) next
+    if (!is.atomic(value) || !is.null(dim(value)) || length(value) != length(shares)) {
+      stop("'", name, "' must be a vector with the same length as 'shares'.")
+    }
+    if (name %in% c("prices", "pricesUp", "priceStartUp", "priceStartDown") &&
+        (!is.numeric(value) || any(!is.finite(value)))) {
+      stop("'", name, "' must contain only finite numeric prices.")
+    }
+    if (name %in% c("margins", "marginsUp") &&
+        (!is.numeric(value) || any(is.nan(value) | is.infinite(value)))) {
+      stop("'", name, "' must contain finite numeric margins or NA.")
+    }
+  }
+}
+
 .vertical_calibration_args <- function(spec, prices, shares, margins,
                                        ownerPre, dots) {
   nests <- dots$nests
@@ -165,7 +190,8 @@ setClass(
 #'   for second-score auctions) and proportional retail margins net of
 #'   wholesale purchases. Divide supplier margins by wholesale prices.
 #'   Use the same product order at both tiers and the same owner ID across
-#'   tiers only for common control.
+#'   tiers only for common control. Observations at both tiers must have one
+#'   entry per share. Prices and shares are finite, with shares in (0, 1].
 #' @param ownerPre Pre-counterfactual downstream ownership.
 #' @param quantities Must be `NULL`. Vertical calibration uses shares.
 #' @param variant The vertical model variant, either `"standard"` or
@@ -272,6 +298,8 @@ calibrate <- function(demand, conduct = NULL, prices, shares = NULL,
   if (is.null(shares) || is.null(margins)) {
     stop("'shares' and 'margins' must be supplied for vertical bargaining calibration.")
   }
+  if (missing(prices)) stop("'prices' must be supplied for vertical bargaining calibration.")
+  if (missing(ownerPre)) stop("'ownerPre' must be supplied for vertical bargaining calibration.")
   required_up <- c("pricesUp", "marginsUp", "ownerPreUp")
   missing_up <- required_up[vapply(required_up, function(x) is.null(dots[[x]]), logical(1))]
   if (length(missing_up)) {
@@ -286,6 +314,7 @@ calibrate <- function(demand, conduct = NULL, prices, shares = NULL,
     stop("'", forbidden[[1L]], "' is a vertical simulation scenario; supply it to simulate().")
   }
 
+  .vertical_validate_observations(prices, shares, margins, ownerPre, dots)
   args <- .vertical_calibration_args(spec, prices, shares, margins, ownerPre, dots)
   captured <- .vertical_conditions(do.call(.network_kernel, args))
   if (inherits(captured$value, "vertical_error")) stop(captured$value$message)

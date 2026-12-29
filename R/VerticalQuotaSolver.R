@@ -1,8 +1,10 @@
 .vertical_policy_solve <- function(object, pre = TRUE,
                                    policy_control = list(), priceStart, ...) {
-  if (length(list(...))) stop("unsupported vertical policy solver argument")
-  controls <- utils::modifyList(list(tol = 1e-8, maxit = 500L,
-    max_active_sets = 100L), policy_control)
+  .vertical_check_options(list(...), character(), "Vertical policy solver")
+  defaults <- list(tol = 1e-8, maxit = 500L, max_active_sets = 100L)
+  if (!is.list(policy_control)) stop("'policy_control' must be a named list")
+  .vertical_check_options(policy_control, names(defaults), "policy_control")
+  controls <- utils::modifyList(defaults, policy_control)
   if (!is.numeric(controls$tol) || length(controls$tol) != 1L ||
       !is.finite(controls$tol) || controls$tol <= 0 ||
       !is.numeric(controls$maxit) || length(controls$maxit) != 1L ||

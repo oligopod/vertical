@@ -93,6 +93,7 @@ setMethod(
     if (!is.null(.vertical_policy_state(object))) {
       return(.vertical_policy_solve(object, pre, ...)[c("up", "down")])
     }
+    .vertical_check_options(list(...), character(), "calcPrices()")
     market <- .vertical_market(object, pre)
     active <- market$active
     down <- object@down
@@ -132,7 +133,7 @@ setMethod(
 
     prices <- expand(.vertical_bertrand_solve(priceStart,
       if (object@chain_level == "full") direct else NULL, implied,
-      !is.null(market$nest), down@control.equ, ...))
+      !is.null(market$nest), down@control.equ))
     if (.vertical_consolidated(object)) {
       # A generalized inverse can give finite markups even when the
       # original portfolio derivatives have no root.
@@ -156,13 +157,14 @@ setMethod(
     if (!is.null(.vertical_policy_state(object))) {
       return(.vertical_policy_solve(object, pre, ...)[c("up", "down")])
     }
+    .vertical_check_options(list(...), character(), "calcPrices()")
     market <- .vertical_market(object, pre)
     active <- market$active
     start <- c(object@up@priceStart[active], object@down@priceStart[active])
     fn <- function(x) .vertical_second_score_foc(market, x, per_unit = FALSE)
     verify <- function(x) .vertical_second_score_foc(market, x)
     prices <- .vertical_auction_solve(start, fn,
-      isTRUE(.vertical_classify_model(object)$hybrid), object@down@control.equ, ..., verify = verify)
+      isTRUE(.vertical_classify_model(object)$hybrid), object@down@control.equ, verify = verify)
     i <- seq_len(market$n)
     up <- down <- rep(NA_real_, length(active))
     up[active] <- prices[i]

@@ -77,8 +77,11 @@ Promotion preserves the fitted two-tier model without recalibration.
 Tariffs are fractions of gross purchaser prices, with seller
 receipts \code{(1 - tariff) * price}. Convert a statutory rate \code{a} using
 \code{tariff_rate(a)}, so \code{tariff_rate(.25)} gives 0.20. Quotas are multiples of the originating
-fitted physical quantity. Missing tiers default to zero tariffs and
-infinite quotas. Policy changes use the antitrust Counterfactual API.
+fitted physical quantity. Omitted tiers start at zero tariffs and infinite
+quotas, and retain their rates and quotas during updates. Tariff rates must
+be finite and below one. Negative rates represent subsidies. Replace explicit
+\code{NA} or \code{NaN} tariff rates with zero for no tariff. Policy changes use the
+antitrust Counterfactual API.
 }
 \details{
 Prices are gross purchaser payments; seller receipts are always

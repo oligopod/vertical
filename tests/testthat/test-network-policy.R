@@ -21,7 +21,7 @@ test_that("both tariff tiers reproduce the vignette's prices and chain income", 
   expect_error(as_vertical_trade_fit(fit, quotaPre = list(up = 1)), "neutral")
   source <- as_vertical_trade_fit(reporting_fit())
   for (t in list(list(up = .02, down = 0), list(up = 0, down = .02),
-                 list(up = .1, down = .05))) {
+                 list(up = .1, down = .05), list(up = -.02, down = -.01))) {
     change <- counterfactual(tariff = t)
     reference <- simulate(source, change)
     result <- simulate(dag, change)
@@ -39,6 +39,39 @@ test_that("both tariff tiers reproduce the vignette's prices and chain income", 
       sum((model@down@pricePost - model@up@mcPost - model@down@mcPost) * q),
       tolerance = 1e-7)
   }
+})
+
+test_that("tariff updates reject explicit missing rates and keep omitted policies", {
+  graph <- policy_graph()
+  linked <- calibrate(graph$spec, graph$observations)
+  for (base in list(linked, reporting_fit())) {
+    fit <- as_vertical_trade_fit(base)
+    for (rate in list(NA, NA_real_, NaN, c(.1, 0, NA_real_, 0))) {
+      expect_error(as_vertical_trade_fit(base, tariffPre = list(up = rate)), "tariffPre\\$up")
+      bad <- counterfactual(tariff = list(down = rate))
+      expect_error(simulate(fit, bad), "tariff\\$down")
+    }
+    upstream <- counterfactual(tariff = list(up = -.02))
+    downstream <- counterfactual(tariff = list(down = .01))
+    result <- simulate(fit, add_step(upstream, downstream))
+    rates <- vertical_policy_diagnostics(result)
+    expect_equal(rates$up$tariff, rep(-.02, 4))
+    expect_equal(rates$down$tariff, rep(.01, 4))
+  }
+  expect_error(simulate(as_vertical_trade_fit(linked),
+                        counterfactual(tariff = c(e2 = NA_real_))), "tariff\\$up")
+})
+
+test_that("a signed wholesale tariff agrees in both one-to-one graph solvers", {
+  graph <- policy_graph()
+  fit <- calibrate(graph$spec, graph$observations)
+  subsidy <- counterfactual(tariff = c(e2 = -.02))
+  general <- chain_state(simulate(fit, subsidy))
+  linked <- chain_state(simulate(as_vertical_trade_fit(fit), subsidy))
+  expect_equal(general$delivered, linked$delivered, tolerance = 1e-7)
+  expect_equal(general$flows, linked$flows, tolerance = 1e-7)
+  expect_equal(general$product_profits, linked$product_profits, tolerance = 1e-7)
+  expect_equal(general$duties, linked$duties, tolerance = 1e-7)
 })
 
 test_that("DAG quotas assign scarcity rents at the correct tier and retain physical anchors", {
