@@ -113,7 +113,7 @@
 \item{digits}{Number of digits to display.}
 
 \item{...}{Additional arguments passed to the applicable antitrust generic
-or equilibrium solver.}
+where supported. Set equilibrium controls at calibration.}
 
 \item{level}{Whether to return margin levels rather than shares of price.}
 

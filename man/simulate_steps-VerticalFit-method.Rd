@@ -17,7 +17,10 @@
 shocks, when resuming a path. If omitted, the retained shocks from
 \code{last_result} carry forward.}
 
-\item{...}{Additional arguments passed to the vertical price solver.}
+\item{...}{\code{priceStart}, a list of finite \code{up} and \code{down} price vectors in
+fitted product order. Other options are rejected. Set \code{control.equ} in
+\code{\link[=calibrate]{calibrate()}} or \code{update()} to change the
+equilibrium solver controls.}
 }
 \value{
 A list containing solved results and cumulative cost shocks.

@@ -160,10 +160,10 @@ sc_cournot <- function(cat, edges, Y, cost) {
   if (!all(.sc_graph_group(cat, edges, 1L)) || anyDuplicated(edges$input) ||
       anyDuplicated(edges$control))
     stop("Supply distinct independent sources for the same buyer and category.")
-  if (anyNA(edges[c("tariff", "duty")]) || any(edges$tariff < 0 |
-      edges$tariff >= 1 | edges$duty < 0) || is.na(edges$price[out]) ||
+  .sc_validate_tariff(edges$tariff, edges$id)
+  if (anyNA(edges$duty) || any(edges$duty < 0) || is.na(edges$price[out]) ||
       edges$price[out] <= 0)
-    stop("Invalid outside net price, tariff or duty.")
+    stop("Invalid outside net price or edge duty.")
   strategic <- which(edges$conduct == "cournot")
   ids <- edges$id[strategic]
   if (!is.numeric(cost) || length(cost) != length(ids) ||
@@ -177,11 +177,14 @@ sc_cournot <- function(cat, edges, Y, cost) {
       (cat$model == "logit" && any(!is.na(edges$weight))))
     stop("Use only the sourcing primitive for the selected model.")
   d0 <- .sc_graph_price(edges)[out]
+  if (!is.finite(d0) || d0 <= 0) stop("Outside delivered price must be positive and finite.")
   d <- rep(d0, nrow(edges))
   .sc_terms(cat, edges, d)
   k <- cat$elasticity
   keep <- 1 - edges$tariff
   effective <- cost / keep[strategic] + edges$duty[strategic]
+  if (any(!is.finite(effective) | effective <= 0))
+    stop("Effective supplier costs must be positive and finite.")
   for (j in seq_along(strategic)) {
     i <- strategic[j]
     cstar <- effective[j]

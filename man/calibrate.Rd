@@ -31,7 +31,8 @@ specification. For a graph, pass the observations table here or as
 for second-score auctions) and proportional retail margins net of
 wholesale purchases. Divide supplier margins by wholesale prices.
 Use the same product order at both tiers and the same owner ID across
-tiers only for common control.}
+tiers only for common control. Observations at both tiers must have one
+entry per share. Prices and shares are finite, with shares in (0, 1].}
 
 \item{ownerPre}{Pre-counterfactual downstream ownership.}
 

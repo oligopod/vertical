@@ -62,9 +62,8 @@ thread) and the same R and antitrust versions. Verify the observed inputs
 against the original file, then save the five numeric fields for the six
 Tempur Sealy states keyed by fit index and pre flag. The finite-difference
 optimizer follows slightly different paths across BLAS implementations.
-All fields across all six states must agree with one complete historical
-run at the same absolute tolerance of 1e-6. The test cannot switch
-references between prices, costs, weights or scenarios.
+For each fit, all fields and scenarios must agree with one complete historical
+run at the same absolute tolerance of 1e-6.
 
 ### ARM historical data-case replay
 
@@ -72,8 +71,8 @@ For Republic–Santek and Tempur Sealy, the archived finite-difference
 calibration can take different paths across processor architectures even
 with the same BLAS. The ARM replay uses R's internal matrix products for
 calibration only. The solver and all other tests keep their normal settings.
-The absolute tolerance remains 1e-6. Use one complete reference for all
-eight states, including every price, share, cost, margin and bargaining weight.
+The absolute tolerance remains 1e-6. Use one complete reference per independent
+fit for every price, share, cost, margin and bargaining weight at both stages.
 
 To reproduce `linked-arm-internal.R`, use R 4.5.0 on Debian arm64
 (QEMU user mode is sufficient), BB 2026.1.0, antitrust at
@@ -88,8 +87,8 @@ The Ubuntu and Windows references come from [run 52027019308](https://github.com
 on the isolated validation branch. Ubuntu used the R-universe release
 container on ARM. A separate [Ubuntu ARM replay](https://github.com/oligopod/vertical/actions/runs/52026900151)
 agreed within 1e-12. The Windows run used native ARM R 4.6.2. Preserve
-these complete runs separately. A match cannot switch references between
-Republic–Santek and Tempur Sealy or between stages or fields.
+these complete runs separately. Each fit uses the same reference across its
+stages and fields.
 
 ### Linux x86-64 historical data-case replay
 
@@ -103,5 +102,5 @@ Run `Rscript baseline/replay-arm.R` using reference BLAS for
 reproduce the Haswell run. SkylakeX reproduces the Ubuntu ARM run.
 Strip trailing spaces from the dput output before committing the fixtures.
 These replace the earlier Tempur-only OpenBLAS comparison in the test.
-Require one complete historical run for both data cases at 1e-6 on every
-architecture. The default optimizer still runs on the native math library.
+Require one complete historical match for each fit at 1e-6 and verify its
+stored equilibrium residuals. The default optimizer uses the native math library.

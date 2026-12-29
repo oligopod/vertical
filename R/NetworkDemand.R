@@ -84,6 +84,7 @@
       check.names = FALSE)), 1, sum(sharesDown))
 ) {
   if (...length()) stop("Unsupported two-tier argument(s): ", paste(...names(), collapse = ", "))
+  if (!missing(control.equ)) .vertical_check_equilibrium_controls(control.equ)
   trapWarning <- function(expr) {
     withCallingHandlers(
       expr,

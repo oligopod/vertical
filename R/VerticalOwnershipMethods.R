@@ -34,7 +34,7 @@
 #' @param insideOnly Whether a summary should condition on inside products.
 #' @param digits Number of digits to display.
 #' @param ... Additional arguments passed to the applicable antitrust generic
-#'   or equilibrium solver.
+#'   where supported. Set equilibrium controls at calibration.
 #' @return Prices, margins, costs, and producer surplus give tier lists with
 #'   `up` and `down` entries. Quantities, revenues and shares describe one
 #'   downstream market. Elasticities and diversion describe downstream demand.

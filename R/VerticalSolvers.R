@@ -1,3 +1,38 @@
+.vertical_iteration_limit <- function(x) {
+  is.numeric(x) && length(x) == 1L && is.finite(x) && x >= 1 &&
+    x <= .Machine$integer.max && x == floor(x)
+}
+
+.vertical_check_options <- function(options, allowed, where) {
+  keys <- names(options)
+  if (length(options) &&
+      (is.null(keys) || anyNA(keys) || any(!nzchar(keys)) || anyDuplicated(keys))) {
+    stop(where, " requires unique, nonempty option names.")
+  }
+  unsupported <- setdiff(keys, allowed)
+  if (length(unsupported)) {
+    stop(where, " has unsupported option(s): ", paste(unsupported, collapse = ", "))
+  }
+}
+
+# Validate fallback settings even when Broyden would converge on its own.
+.vertical_check_equilibrium_controls <- function(control) {
+  if (!is.list(control)) stop("'control.equ' must be a named list.")
+  .vertical_check_options(control, c("maxit", "M", "tol", "trace", "triter",
+                                     "noimp", "NM"), "control.equ")
+  for (key in names(control)) {
+    x <- control[[key]]
+    valid <- switch(key,
+      tol = is.numeric(x) && length(x) == 1L && is.finite(x) && x > 0,
+      trace = is.logical(x) && length(x) == 1L && !is.na(x),
+      NM = is.logical(x) && length(x) > 0L && !anyNA(x),
+      M = is.numeric(x) && length(x) > 0L &&
+        all(vapply(x, .vertical_iteration_limit, logical(1))),
+      .vertical_iteration_limit(x))
+    if (!valid) stop("Invalid 'control.equ' setting for '", key, "'.")
+  }
+}
+
 # Solver return codes describe termination. Acceptance depends on evaluating
 # the equations again at the returned prices.
 .vertical_solver_controls <- function(control) {
@@ -16,10 +51,10 @@
   if (valid(gap)) max(abs(gap)) else Inf
 }
 
-.vertical_solver_attempt <- function(start, fn, method, control, global = "dbldog", ...) {
+.vertical_solver_attempt <- function(start, fn, method, control, global = "dbldog") {
   bb <- method == "BBsolve"
   result <- tryCatch(
-    if (bb) BB::BBsolve(start, fn, quiet = TRUE, control = control, ...) else
+    if (bb) BB::BBsolve(start, fn, quiet = TRUE, control = control) else
       nleqslv::nleqslv(start, fn, method = method, global = global, control = control),
     error = function(e) list(error = conditionMessage(e)))
   x <- if (bb) result$par else result$x
@@ -50,7 +85,7 @@
   attempt$x
 }
 
-.vertical_bertrand_solve <- function(start, direct, implied, nested, control, ...) {
+.vertical_bertrand_solve <- function(start, direct, implied, nested, control) {
   settings <- .vertical_solver_controls(control)
   method <- if (nested) "Newton" else "Broyden"
   options <- c(settings$nleq, list(xtol = 1e-13,
@@ -71,12 +106,12 @@
   # inverse margin convention as their defining equilibrium equations.
   a <- .vertical_solver_attempt(start, implied, method, options)
   if (a$residual <= settings$tolerance) return(.vertical_verified_prices(a))
-  b <- .vertical_solver_attempt(start, implied, "BBsolve", control, ...)
+  b <- .vertical_solver_attempt(start, implied, "BBsolve", control)
   if (b$residual <= settings$tolerance) return(.vertical_verified_prices(b))
   .vertical_solver_failure("Bertrand", c(attempts, list(a, b)), settings$tolerance)
 }
 
-.vertical_auction_solve <- function(start, fn, hybrid, control, ..., verify = NULL) {
+.vertical_auction_solve <- function(start, fn, hybrid, control, verify = NULL) {
   settings <- .vertical_solver_controls(control)
   attempt <- function(...) {
     trial <- .vertical_solver_attempt(...)
@@ -86,7 +121,7 @@
   }
   a <- attempt(start, fn, "Broyden", settings$nleq)
   if (a$residual <= settings$tolerance) return(.vertical_verified_prices(a))
-  b <- attempt(start, fn, "BBsolve", control, ...)
+  b <- attempt(start, fn, "BBsolve", control)
   if (b$residual <= settings$tolerance) return(.vertical_verified_prices(b))
   fallback <- list(attempt(start, fn, "Newton", settings$nleq, "gline"))
   if (hybrid) {

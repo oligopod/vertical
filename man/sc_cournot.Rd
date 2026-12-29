@@ -9,7 +9,9 @@ sc_cournot(cat, edges, Y, cost)
 must be \code{"ces"} or \code{"logit"}.}
 \item{edges}{Active edge rows for that category. Exactly one source has
 \code{conduct = "outside"} and a positive net \code{price}. All others
-have \code{conduct = "cournot"}. Their prices are solved here.}
+have \code{conduct = "cournot"}. Their prices are solved here. Tariff rates
+are finite and below one, with negative rates representing subsidies.
+Specific duties are nonnegative.}
 \item{Y}{Positive total category requirement, including the physical
 coefficient times buyer output.}
 \item{cost}{Positive constant unit costs in strategic row order, excluding

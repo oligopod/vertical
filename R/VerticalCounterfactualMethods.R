@@ -236,7 +236,9 @@ setMethod("validate_counterfactual", "VerticalFit",
 #' @param cumulative_costs Existing cumulative upstream and downstream cost
 #'   shocks, when resuming a path. If omitted, the retained shocks from
 #'   `last_result` carry forward.
-#' @param ... Additional arguments passed to the vertical price solver.
+#' @param ... `priceStart`, a list of finite `up` and `down` price vectors in
+#'   fitted product order. Other options are rejected. Set `control.equ` in
+#'   [calibrate()] or `update()` to change the equilibrium solver controls.
 #' @return A list containing solved results and cumulative cost shocks.
 #' @export
 setMethod("simulate_steps", "VerticalFit",
@@ -273,7 +275,8 @@ setMethod("simulate_steps", "VerticalFit",
 #' @param isMax Must be `FALSE`. [checkEquilibrium()] checks first-order conditions only.
 #' @param capacitiesPost,bargpowerPost Unsupported non-vertical scenario
 #'   arguments that produce a deliberate error instead of being ignored.
-#' @param ... Additional arguments passed to the vertical price solver.
+#' @param ... Reserved. Set `control.equ` in [calibrate()] or `update()` to
+#'   change the equilibrium solver controls.
 #' @return A vertical equilibrium object for one step, or a
 #'   `CounterfactualPath` for multiple steps.
 #' @seealso [vertical_path_prices()] for tier-specific price trajectories.

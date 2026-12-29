@@ -51,7 +51,8 @@ arguments that produce a deliberate error instead of being ignored.}
 
 \item{isMax}{Must be \code{FALSE}. \code{\link[=checkEquilibrium]{checkEquilibrium()}} checks first-order conditions only.}
 
-\item{...}{Additional arguments passed to the vertical price solver.}
+\item{...}{Reserved. Set \code{control.equ} in \code{\link[=calibrate]{calibrate()}}
+or \code{update()} to change the equilibrium solver controls.}
 }
 \value{
 A vertical equilibrium object for one step, or a

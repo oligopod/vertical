@@ -72,7 +72,8 @@ test_that("unidentified wholesale links use minimum-norm implied margins", {
 test_that("policy controls and binding quota iteration limits are enforced", {
   fit <- as_vertical_trade_fit(reporting_fit())
   change <- counterfactual(quota = list(up = c(.8, Inf, Inf, Inf)))
-  for (control in list(list(tol = 0), list(maxit = NA_real_), list(max_active_sets = 0))) {
+  for (control in list(list(tol = 0), list(maxit = NA_real_), list(max_active_sets = 0),
+                       list(max_active_sets = 2^31), list(maxit = 2.5))) {
     expect_error(simulate(fit, change, policy_control = control), "invalid policy_control")
   }
   expect_error(simulate(fit, change, policy_control = list(max_active_sets = 1)),
@@ -124,4 +125,63 @@ test_that("tier starts reach both solvers without changing the baseline or fixed
   expect_equal(unname(result@up@pricePost), unname(partial@model@up@prices))
   expect_error(simulate(fit, owner, isMax = TRUE), "isMax")
   expect_error(simulate(fit, owner, solver = "zeta"), "solver")
+})
+
+test_that("simulation rejects unsupported options before either tier solver runs", {
+  fit <- reporting_fit()
+  policy <- as_vertical_trade_fit(fit)
+  owner <- list(down = c("D1", "D1", "D3", "D4"))
+  cf <- counterfactual(ownership = owner)
+  last <- simulate(fit, cf)
+  policy_last <- simulate(policy, cf)
+  path <- simulate(fit, add_step(cf, cf))
+  testthat::local_mocked_bindings(.vertical_solver_attempt = function(...) {
+    stop("solver should not run")
+  }, .package = "vertical")
+
+  expect_error(simulate(fit, cf, bogus = 1, control.eq = list(maxit = 1)),
+               "bogus.*control.eq")
+  expect_error(simulate(fit, owner, quiet = TRUE), "quiet")
+  expect_error(simulate_steps(fit, last, cf@steps, method = 1), "method")
+  expect_error(simulate(path, cf, control.eq = list(maxit = 1)), "control.eq")
+  expect_error(calcPrices(last, FALSE, bogus = 1), "bogus")
+  expect_error(simulate(policy, cf, control.eq = list(maxit = 1)), "control.eq")
+  expect_error(simulate_steps(policy, policy_last, cf@steps,
+                              policy_control = list(max_it = 1)), "max_it")
+})
+
+test_that("calibrated equilibrium controls reach the default and fallback solvers", {
+  controls <- list(maxit = 200L, M = 10, tol = 1e-9, NM = FALSE)
+  fit <- update(reporting_fit(), control.equ = controls)
+  owner <- list(down = c("D1", "D1", "D3", "D4"))
+  attempt <- vertical:::.vertical_solver_attempt
+  calls <- list()
+  testthat::local_mocked_bindings(.vertical_solver_attempt = function(start, fn, method,
+      control, ...) {
+    calls[[method]] <<- control
+    if (method != "BBsolve") return(list(residual = Inf))
+    attempt(start, fn, method, control, ...)
+  }, .package = "vertical")
+  result <- simulate(fit, owner)
+  expect_identical(calls$Broyden$maxit, controls$maxit)
+  expect_identical(calls$BBsolve, controls)
+  expect_lt(max(abs(vertical_price_residual(result))), 1e-7)
+})
+
+test_that("calibration errors identify the offending observations", {
+  fit <- reporting_fit()
+  expect_error(update(fit, shares = c(.15, .20, .12, NA)), "'shares'.*finite")
+  expect_error(update(fit, prices = fit@observed$prices[-1]), "'prices'.*shares")
+  expect_error(update(fit, pricesUp = fit@observed$pricesUp[-1]), "'pricesUp'.*shares")
+  expect_error(update(fit, margins = fit@observed$margins[-1]), "'margins'.*shares")
+  expect_error(update(fit, ownerPreUp = c("U1", "U2")), "'ownerPreUp'.*shares")
+  expect_error(update(fit, ownerPreUp = c("U1", "U2", NA, "U4")), "'ownerPreUp'")
+  expect_error(update(fit, ownerPre = c("D1", "D2", " ", "D4")), "'ownerPre'")
+  expect_error(update(fit, ownerPreUp = c(1, 2, Inf, 4)), "'ownerPreUp'")
+  expect_error(update(fit, labels = list()), "'labels'")
+  expect_error(update(fit, labels = list(letters[1:3])), "'labels'.*shares")
+  expect_error(update(fit, control.equ = list(max_it = 1L)), "control.equ.*max_it")
+  expect_error(update(fit, control.equ = list(maxit = 1.2)), "control.equ.*maxit")
+  expect_error(update(fit, control.equ = list(tol = NA_real_)), "control.equ.*tol")
+  expect_s4_class(update(fit, labels = list(letters[1:4])), "VerticalFit")
 })

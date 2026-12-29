@@ -138,8 +138,13 @@
     if (key %in% c("tariff", "quota")) {
       # A contract ID denotes the upstream tier, a final product its retailer.
       idx <- .sc_ids(names(x), c(e$id, e$output), key)
+      if (key == "tariff" && anyNA(x)) {
+        tiers <- unique(ifelse(idx <= n, "up", "down"))
+        stop(paste0("tariff$", tiers, collapse = ", "),
+             " must not contain missing tariff rates. Use zero for no tariff.")
+      }
       if (!is.numeric(x) || anyDuplicated(c(e$id, e$output)))
-        stop("Use tier lists for ambiguous policy IDs or supply numeric changes")
+        stop("Use tier lists for ambiguous policy IDs or supply numeric ", key, " changes")
       if (is.null(policy)) stop("Enable policy with trade = TRUE")
       current <- policy[[paste0(key, "Post")]]
       v <- c(current$up, current$down)
@@ -202,7 +207,7 @@
 .network_step <- function(state, changes, dots, control) {
   model <- state$kernel
   if (.network_general_step(model, state$chain, state$policy, changes)) {
-    if (length(dots)) stop("Set network solver controls when calibrating")
+    .vertical_check_options(dots, character(), "Supply-chain graph simulation")
     chain <- .sc_apply(.network_rewire_chain(state$chain, model), changes)
     return(do.call(.sc_solve, c(list(chain), control)))
   }

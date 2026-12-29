@@ -110,7 +110,10 @@ valuations under common ownership, or \code{"bargain"} with buyer
 \code{power} strictly between zero and one for a bilateral agreement.
 For upstream \code{"cournot"} use \code{\link{sc_cournot}} separately.
 Delivered price equals net price divided by one minus \code{tariff},
-plus \code{duty}. Both default to zero. \code{active} defaults to TRUE.}
+plus \code{duty}. Both default to zero. Tariff rates are finite and below one.
+A negative rate is an ad valorem subsidy. The duty ledger records a negative
+amount when there is no offsetting specific duty. Specific duties are nonnegative.
+\code{active} defaults to TRUE.}
 \item{circular}{Set TRUE to allow cycles between markets or products, including
 within-market supply and internal self-use. The default requires a market
 DAG. Circular production requires supplied primitives. It cannot be used
@@ -251,7 +254,8 @@ compare surplus changes using a common utility normalization.
 
 Use \code{simulate(fit, proposal)} with \code{chain_change} for network edits
 and \code{counterfactual} for ownership, cost changes,
-product exit or tariff levels named by edge. Cost changes are additive
+product exit or tariff levels named by edge. Unlisted edges retain their rates.
+Use zero for a tariff-free edge. Cost changes are additive
 for final auction products and proportional for other products. Use a named vector for
 incremental ownership changes or an unnamed vector for the full product
 table in current row order. Use named updates after exits. Preview changes

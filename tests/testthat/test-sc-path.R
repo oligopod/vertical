@@ -9,6 +9,38 @@ sc_example <- function() {
   supply_chain(markets, products, categories, edges)
 }
 
+test_that("signed edge tariffs agree between graph paths and balance chain income", {
+  fit <- specify_model(sc_example())
+  changes <- list(tariff = c(a = -.1))
+  state <- chain_state(fit)
+  cold <- .sc_apply(state$chain, changes)
+  warm <- .sc_apply(state$chain, changes, layout = state$layout)
+  expect_identical(attr(warm, "pricing_layout"), state$layout)
+  expect_equal(.sc_solve(warm), .sc_solve(cold))
+
+  post <- chain_state(simulate(fit, counterfactual(tariff = changes$tariff)))
+  e <- post$chain$edges
+  p <- post$chain$products
+  expect_equal(e$tariff, c(-.1, 0, 0))
+  gross <- e$price / c(1.1, 1, 1)
+  expect_equal(unname(post$delivered), gross)
+  expect_equal(unname(post$duties), (gross - e$price) * unname(post$flows))
+  expect_lt(post$duties[["a"]], 0)
+  expect_equal(sum(post$product_profits) + sum(post$duties),
+    sum(p$price * post$final, na.rm = TRUE) - sum(p$cost * post$quantities),
+    tolerance = 1e-8)
+  expect_lt(max(abs(.sc_evaluate(post$chain)$residual)), 1e-7)
+
+  for (rate in c(NA_real_, NaN, Inf, 1)) {
+    invalid <- list(tariff = c(a = rate))
+    expect_error(.sc_apply(state$chain, invalid), "tariff.*a")
+    expect_error(.sc_apply(state$chain, invalid, layout = state$layout), "tariff.*a")
+  }
+  expect_error(simulate_steps(fit, fit,
+    counterfactual(tariff = changes$tariff)@steps, control.eq = list(maxit = 1)),
+    "control.eq")
+})
+
 test_that("supply-chain paths solve jointly, resume and branch without recalibration", {
   fit <- specify_model(sc_example())
   shock <- counterfactual(tariff = c(a = .1), label = "Tariff")

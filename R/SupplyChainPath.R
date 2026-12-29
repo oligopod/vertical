@@ -108,6 +108,16 @@ setMethod("validate_counterfactual", "SupplyChainFit", function(object, counterf
   .sc_validate_changes(counterfactual, object@model$policy)
 })
 
+.sc_update_tariff <- function(edges, rate) {
+  i <- .sc_ids(names(rate), edges$id, "tariff")
+  .sc_validate_tariff(rate, edges$id[i])
+  edges$tariff[i] <- rate
+  delivered <- .sc_graph_price(edges[i, ])
+  if (any(!is.finite(delivered) | delivered <= 0))
+    stop("Invalid edge tariff: delivered prices must be positive and finite.")
+  edges
+}
+
 .sc_apply <- function(chain, changes, preview = FALSE, layout = NULL) {
   original <- chain
   p <- chain$products
@@ -133,15 +143,7 @@ setMethod("validate_counterfactual", "SupplyChainFit", function(object, counterf
       all(names(changes) %in% c("costs", "tariff")) &&
       all(names(changes$tariff) %in% chain$used)) {
     if (any(!is.finite(p$cost))) stop("Invalid product cost")
-    if (!is.null(changes$tariff)) {
-      t <- changes$tariff
-      i <- .sc_ids(names(t), e$id, "tariff")
-      if (!is.numeric(t)) stop("Tariffs must be numeric")
-      e$tariff[i] <- t
-      if (any(!is.finite(t) | t < 0 | t >= 1) ||
-          any(!is.finite(.sc_graph_price(e))))
-        stop("Invalid edge price, tariff or duty")
-    }
+    if (!is.null(changes$tariff)) e <- .sc_update_tariff(e, changes$tariff)
     chain$products <- p
     chain$edges <- e
     attr(chain, "pricing_layout") <- layout
@@ -181,10 +183,7 @@ setMethod("validate_counterfactual", "SupplyChainFit", function(object, counterf
   next_chain <- do.call(.sc_edit, c(list(chain, reference_chain = original,
                                          check_contracts = !preview), edit))
   if (!is.null(changes$tariff)) {
-    t <- changes$tariff
-    i <- .sc_ids(names(t), next_chain$edges$id, "tariff")
-    if (!is.numeric(t)) stop("Tariffs must be numeric")
-    next_chain$edges$tariff[i] <- t
+    next_chain$edges <- .sc_update_tariff(next_chain$edges, changes$tariff)
     next_chain <- .sc_edit(next_chain, check_contracts = !preview)
   }
   next_chain$external <- history[intersect(names(history), next_chain$edges$id)]
@@ -194,12 +193,15 @@ setMethod("validate_counterfactual", "SupplyChainFit", function(object, counterf
 setMethod("simulate_steps", "SupplyChainFit", function(object, last_result, steps, ...) {
   validate_counterfactual(object, new("Counterfactual", steps = steps))
   state <- chain_state(last_result)
+  dots <- list(...)
+  if (is.null(state$kernel))
+    .vertical_check_options(dots, character(), "Supply-chain graph simulation")
   results <- vector("list", length(steps))
   for (i in seq_along(steps)) {
     step <- steps[[i]]
     post <- tryCatch({
       if (!is.null(state$kernel)) {
-        .network_step(state, step@changes, list(...), object@parameters$control)
+        .network_step(state, step@changes, dots, object@parameters$control)
       } else {
         chain <- .sc_apply(state$chain, step@changes, layout = state$layout)
         starts <- state$starts
@@ -236,7 +238,6 @@ setMethod("simulate_steps", "SupplyChainFit", function(object, last_result, step
 setMethod("simulate", "SupplyChainFit", function(object, ownerPost, ...) {
   if (is.list(ownerPost) && !is.null(object@model$kernel))
     ownerPost <- counterfactual(ownership = ownerPost)
-  if (length(list(...)) && is.null(object@model$kernel)) stop("Supply a single counterfactual proposal")
   validate_counterfactual(object, ownerPost)
   solved <- simulate_steps(object, object, ownerPost@steps, ...)
   if (length(solved$results) == 1L) return(solved$results[[1L]])
