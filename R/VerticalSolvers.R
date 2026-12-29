@@ -1,3 +1,8 @@
+.vertical_iteration_limit <- function(x) {
+  is.numeric(x) && length(x) == 1L && is.finite(x) && x >= 1 &&
+    x <= .Machine$integer.max && x == floor(x)
+}
+
 .vertical_check_options <- function(options, allowed, where) {
   keys <- names(options)
   if (length(options) &&

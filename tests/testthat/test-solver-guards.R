@@ -72,7 +72,8 @@ test_that("unidentified wholesale links use minimum-norm implied margins", {
 test_that("policy controls and binding quota iteration limits are enforced", {
   fit <- as_vertical_trade_fit(reporting_fit())
   change <- counterfactual(quota = list(up = c(.8, Inf, Inf, Inf)))
-  for (control in list(list(tol = 0), list(maxit = NA_real_), list(max_active_sets = 0))) {
+  for (control in list(list(tol = 0), list(maxit = NA_real_), list(max_active_sets = 0),
+                       list(max_active_sets = 2^31), list(maxit = 2.5))) {
     expect_error(simulate(fit, change, policy_control = control), "invalid policy_control")
   }
   expect_error(simulate(fit, change, policy_control = list(max_active_sets = 1)),
@@ -174,5 +175,12 @@ test_that("calibration errors identify the offending observations", {
   expect_error(update(fit, pricesUp = fit@observed$pricesUp[-1]), "'pricesUp'.*shares")
   expect_error(update(fit, margins = fit@observed$margins[-1]), "'margins'.*shares")
   expect_error(update(fit, ownerPreUp = c("U1", "U2")), "'ownerPreUp'.*shares")
+  expect_error(update(fit, ownerPreUp = c("U1", "U2", NA, "U4")), "'ownerPreUp'")
+  expect_error(update(fit, ownerPre = c("D1", "D2", " ", "D4")), "'ownerPre'")
+  expect_error(update(fit, labels = list()), "'labels'")
+  expect_error(update(fit, labels = list(letters[1:3])), "'labels'.*shares")
+  expect_error(update(fit, control.equ = list(max_it = 1L)), "control.equ.*max_it")
+  expect_error(update(fit, control.equ = list(maxit = 1.2)), "control.equ.*maxit")
+  expect_error(update(fit, control.equ = list(tol = NA_real_)), "control.equ.*tol")
   expect_s4_class(update(fit, labels = list(letters[1:4])), "VerticalFit")
 })

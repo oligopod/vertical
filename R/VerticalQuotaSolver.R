@@ -7,12 +7,10 @@
   controls <- utils::modifyList(defaults, policy_control)
   if (!is.numeric(controls$tol) || length(controls$tol) != 1L ||
       !is.finite(controls$tol) || controls$tol <= 0 ||
-      !is.numeric(controls$maxit) || length(controls$maxit) != 1L ||
-      !is.finite(controls$maxit) || controls$maxit < 1 ||
-      !is.numeric(controls$max_active_sets) ||
-      length(controls$max_active_sets) != 1L ||
-      !is.finite(controls$max_active_sets) || controls$max_active_sets < 1) {
-    stop("invalid policy_control: tol, maxit and max_active_sets must be positive finite scalars")
+      !.vertical_iteration_limit(controls$maxit) ||
+      !.vertical_iteration_limit(controls$max_active_sets)) {
+    stop("invalid policy_control: tol must be positive and finite, ",
+         "maxit and max_active_sets must be positive integers within R's integer range")
   }
   market <- .vertical_market(object, pre)
   active <- market$active

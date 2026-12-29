@@ -120,9 +120,17 @@ setClass(
       "priceStartUp", "priceStartDown"))])
   for (name in names(vectors)) {
     value <- vectors[[name]]
-    if (name == "labels" && is.list(value)) next
+    # For a list of labels, the first vector identifies the products.
+    if (name == "labels" && is.list(value)) {
+      if (!length(value)) stop("'labels' must include a product label vector.")
+      value <- value[[1L]]
+    }
     if (!is.atomic(value) || !is.null(dim(value)) || length(value) != length(shares)) {
       stop("'", name, "' must be a vector with the same length as 'shares'.")
+    }
+    if (name %in% c("ownerPre", "ownerPreUp", "labels") &&
+        (anyNA(value) || any(!nzchar(trimws(as.character(value)))))) {
+      stop("'", name, "' must include a nonmissing, nonblank value per product.")
     }
     if (name %in% c("prices", "pricesUp", "priceStartUp", "priceStartDown") &&
         (!is.numeric(value) || any(!is.finite(value)))) {
@@ -315,6 +323,18 @@ calibrate <- function(demand, conduct = NULL, prices, shares = NULL,
   }
 
   .vertical_validate_observations(prices, shares, margins, ownerPre, dots)
+  if ("control.equ" %in% names(dots)) {
+    control <- dots[["control.equ"]]
+    if (!is.list(control)) stop("'control.equ' must be a named list.")
+    # Broyden uses a subset. Validate BBsolve options before either solver runs.
+    .vertical_check_options(control, c("maxit", "M", "tol", "trace", "triter",
+                                       "noimp", "NM"), "control.equ")
+    if ("maxit" %in% names(control) && !.vertical_iteration_limit(control$maxit))
+      stop("'control.equ' maxit must be a positive integer within R's integer range.")
+    if ("tol" %in% names(control) && (!is.numeric(control$tol) ||
+        length(control$tol) != 1L || !is.finite(control$tol) || control$tol <= 0))
+      stop("'control.equ' tol must be a positive finite number.")
+  }
   args <- .vertical_calibration_args(spec, prices, shares, margins, ownerPre, dots)
   captured <- .vertical_conditions(do.call(.network_kernel, args))
   if (inherits(captured$value, "vertical_error")) stop(captured$value$message)
