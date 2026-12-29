@@ -133,6 +133,7 @@ test_that("simulation rejects unsupported options before either tier solver runs
   cf <- counterfactual(ownership = owner)
   last <- simulate(fit, cf)
   policy_last <- simulate(policy, cf)
+  path <- simulate(fit, add_step(cf, cf))
   testthat::local_mocked_bindings(.vertical_solver_attempt = function(...) {
     stop("solver should not run")
   }, .package = "vertical")
@@ -141,6 +142,7 @@ test_that("simulation rejects unsupported options before either tier solver runs
                "bogus.*control.eq")
   expect_error(simulate(fit, owner, quiet = TRUE), "quiet")
   expect_error(simulate_steps(fit, last, cf@steps, method = 1), "method")
+  expect_error(simulate(path, cf, control.eq = list(maxit = 1)), "control.eq")
   expect_error(calcPrices(last, FALSE, bogus = 1), "bogus")
   expect_error(simulate(policy, cf, control.eq = list(maxit = 1)), "control.eq")
   expect_error(simulate_steps(policy, policy_last, cf@steps,

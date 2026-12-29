@@ -15,7 +15,7 @@ Depends:
     R (>= 4.1.0)
 RdMacros: Rdpack
 Imports: Rdpack,
-    antitrust (>= 1.0.1.9021),
+    antitrust (>= 1.0.1.9031),
     BB,
     igraph,
     Matrix,
