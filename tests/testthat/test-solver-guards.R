@@ -177,6 +177,7 @@ test_that("calibration errors identify the offending observations", {
   expect_error(update(fit, ownerPreUp = c("U1", "U2")), "'ownerPreUp'.*shares")
   expect_error(update(fit, ownerPreUp = c("U1", "U2", NA, "U4")), "'ownerPreUp'")
   expect_error(update(fit, ownerPre = c("D1", "D2", " ", "D4")), "'ownerPre'")
+  expect_error(update(fit, ownerPreUp = c(1, 2, Inf, 4)), "'ownerPreUp'")
   expect_error(update(fit, labels = list()), "'labels'")
   expect_error(update(fit, labels = list(letters[1:3])), "'labels'.*shares")
   expect_error(update(fit, control.equ = list(max_it = 1L)), "control.equ.*max_it")

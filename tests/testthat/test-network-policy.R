@@ -9,6 +9,14 @@ policy_graph <- function() {
                    paste0("U", 1:4), insideSize = 65)
 }
 
+test_that("graph calibration checks fallback solver controls", {
+  graph <- policy_graph()
+  for (option in list(list(max_it = 1L), list(M = "x"), list(NM = NA))) {
+    expect_error(calibrate(graph$spec, graph$observations, control.equ = option),
+                 paste0("control.equ.*", names(option)))
+  }
+})
+
 test_that("both tariff tiers reproduce the vignette's prices and chain income", {
   graph <- policy_graph()
   fit <- calibrate(graph$spec, graph$observations)

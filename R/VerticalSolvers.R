@@ -15,6 +15,24 @@
   }
 }
 
+# Validate fallback settings even when Broyden would converge on its own.
+.vertical_check_equilibrium_controls <- function(control) {
+  if (!is.list(control)) stop("'control.equ' must be a named list.")
+  .vertical_check_options(control, c("maxit", "M", "tol", "trace", "triter",
+                                     "noimp", "NM"), "control.equ")
+  for (key in names(control)) {
+    x <- control[[key]]
+    valid <- switch(key,
+      tol = is.numeric(x) && length(x) == 1L && is.finite(x) && x > 0,
+      trace = is.logical(x) && length(x) == 1L && !is.na(x),
+      NM = is.logical(x) && length(x) > 0L && !anyNA(x),
+      M = is.numeric(x) && length(x) > 0L &&
+        all(vapply(x, .vertical_iteration_limit, logical(1))),
+      .vertical_iteration_limit(x))
+    if (!valid) stop("Invalid 'control.equ' setting for '", key, "'.")
+  }
+}
+
 # Solver return codes describe termination. Acceptance depends on evaluating
 # the equations again at the returned prices.
 .vertical_solver_controls <- function(control) {
