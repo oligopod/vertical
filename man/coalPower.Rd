@@ -5,20 +5,20 @@
 \alias{coalPower}
 \title{Coal procurement at two Tennessee Valley Authority plants}
 \format{
-A list with receipts, generation and cases. The nine receipts rows
-identify each plant, supplier and delivery link (\code{edge}). Heat received
+A list with \code{receipts}, \code{generation} and \code{cases}.
+The nine receipt rows identify each \code{plant}, \code{supplier} and
+delivery link (\code{edge}). Heat received
 (\code{heat}) is in millions of British thermal units (MMBtu),
 \code{dollars} is total delivered cost, \code{price} is dollars per MMBtu
-and \code{share} is the fraction of plant coal expenditure. The generation
-table gives plant IDs and coal-fired net generation (\code{plantMWh}, in
+and \code{share} is the fraction of plant coal expenditure. The
+\code{generation} table gives plant IDs (\code{plantID}), plant names
+(\code{plant}) and coal-fired net generation (\code{plantMWh}, in
 megawatt-hours). Each case contains four tables ready for
 \code{\link{supply_chain}}, keyed by the assumed CES elasticity.
 }
 \source{
-US Energy Information Administration, Form EIA-923, 2023 final
-revision, pages 1 and 5 of the schedules 2 through 5 workbook, plants
-3407 and 1379, operator 18642.
-\url{https://www.eia.gov/electricity/data/eia923/archive/xls/f923_2023.zip}
+Pages 1 and 5 of the Form EIA-923 schedules 2 through 5 workbook,
+plants 3407 and 1379, operator 18642.
 }
 \usage{
 coalPower
@@ -59,5 +59,13 @@ bill <- function(x, increase) {
 }
 # Plant coal bill changes in percent, with one column per elasticity.
 round(sapply(coalPower$cases, function(x) 100 * (bill(x, .10) / bill(x, 0) - 1)), 2)
+}
+\references{
+US Energy Information Administration. Form EIA-923,
+2023 final revision.
+\url{https://www.eia.gov/electricity/data/eia923/archive/xls/f923_2023.zip}
+}
+\seealso{
+\link{tvaGrid}, \code{\link[=supply_chain]{supply_chain()}}, \code{\link[=chain_flows]{chain_flows()}}
 }
 \keyword{datasets}

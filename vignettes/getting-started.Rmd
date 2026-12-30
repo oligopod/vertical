@@ -93,7 +93,9 @@ same customers. These results describe one draw.
 ## Read one joint equilibrium
 
 At each step the model solves for prices across the network simultaneously.
-The sequence in `add_step()` orders the shocks. It gives no market a first move.
+The second `simulate()` call adds the merger after the sourcing shock. The
+order describes when the changes occur, while firms choose prices
+simultaneously in each market equilibrium.
 Read the margins for the entire network, then select the can suppliers.
 
 ```{r}
@@ -121,5 +123,7 @@ table(checkEquilibrium(deal)$status)
   [beverage network](production-network.html).
 * To sell through both retail and procurement markets, use the
   [bicycle example](mixed-markets.html).
+* To examine how a supplier merger changes demand for premium products
+  and whether they remain on sale, use the [camera example](quality-mix.html).
 * To start with observed prices, shares and margins, use the
   [linked merger guide](linked-supply-chain-merger.html).

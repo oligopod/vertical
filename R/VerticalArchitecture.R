@@ -366,13 +366,15 @@ calibrate <- function(demand, conduct = NULL, prices, shares = NULL,
   )
 }
 
-#' Specify a vertical model from supplied structural parameters
+#' Supplied parameters for vertical bargaining and supply networks
 #'
-#' The registered vertical entries intentionally have `specify = FALSE`.
+#' The two-tier bargaining models in [supportedModels()] require calibration
+#' and have `specify = FALSE`. For a supply network with supplied primitives,
+#' build a [supply_chain()] specification and solve it with [specify_model()].
 #' @param ... Arguments for a supplied-parameter specification.
-#' @return Signals an error because supplied-parameter specification is
-#'   unavailable. Use [calibrate()] with observed prices, shares and margins.
-#' @seealso [supportedModels()]
+#' @return `specify()` signals an error. For two-tier bargaining use
+#'   [calibrate()] with observed prices, shares and margins.
+#' @seealso [calibrate_model()], [supply_chain()], [supportedModels()]
 #' @export
 specify <- function(...) {
   stop("specify() is not supported for registered vertical bargaining models.")

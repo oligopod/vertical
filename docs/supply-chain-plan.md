@@ -1,5 +1,9 @@
 # Simultaneous pricing in supply chains
 
+Historical research plan. For supported workflows, see the
+[current function reference](../man/supply_chain.Rd) and the
+[network specification](production-networks.md).
+
 ## Research branch implementation
 
 Start with the [five-market beverage example](../vignettes/production-network.Rmd) or [function reference](../man/supply_chain.Rd). This branch implements the following parts of the research design.

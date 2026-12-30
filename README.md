@@ -11,6 +11,34 @@ trace the effects of tariffs and quotas through the supply chain.
 
 [Release notes](NEWS.md) · [Report a bug](https://github.com/oligopod/vertical/issues/new?template=bug_report.yml)
 
+## Installation
+
+In a fresh R session, install from [R-universe](https://oligopod.r-universe.dev/packages).
+
+```r
+install.packages("vertical", repos = c(
+  oligopod = "https://oligopod.r-universe.dev",
+  CRAN = "https://cloud.r-project.org"
+))
+```
+
+For GitHub development builds, use the [shared installer](https://github.com/oligopod/ioverse).
+It builds guides with Pandoc by default. Set `build_vignettes = FALSE` to skip them.
+
+```r
+source("https://raw.githubusercontent.com/oligopod/ioverse/main/tools/install_ioverse.R")
+install_ioverse("vertical")
+```
+
+The tariff and quota examples run without `trade` or `coordination`.
+
+Choose a workflow based on what you observe. To solve a production network
+from demand, costs and contracts, use `supply_chain()` with
+`specify_model()` or start with `fake_network()`. To fit two-tier bargaining
+from linked prices, shares and margins, use `calibrate()`. The
+[linked merger guide](vignettes/linked-supply-chain-merger.Rmd) shows how to
+calibrate a network of dedicated pairs and then add a second supplier.
+
 ## Production networks
 
 Start with [Your first supply network](vignettes/getting-started.Rmd).
@@ -39,7 +67,7 @@ a tariff. See `?supply_chain` for the market and contract tables.
 For recycling or reciprocal input purchases, set `circular = TRUE` in
 `supply_chain()`. Use `chain_flows(spec)` for conditional production at the
 supplied prices and `specify_model(spec)` for simultaneous equilibrium.
-[The mathematical specification](docs/production-networks.md) explains
+[The mathematical specification](https://github.com/oligopod/vertical/blob/main/docs/production-networks.md) explains
 how the solver checks productivity under deviations and failed agreements.
 The example uses hypothetical data. Supply a directed `igraph` of markets
 or a market table, and identify each contract by its input and output
@@ -97,28 +125,7 @@ chain_state(post)$flows
 Sparse matrices work too. By default the generator keeps every positive
 coefficient. Use `max_inputs` to limit the number of supplier industries
 per buyer. For large networks, start with `chain_flows(net)` to check
-production at the initial prices. See [circular benchmarks](docs/circular-performance.md).
-
-## Installation
-
-In a fresh R session, install from [R-universe](https://oligopod.r-universe.dev/packages).
-
-```r
-install.packages("vertical", repos = c(
-  oligopod = "https://oligopod.r-universe.dev",
-  CRAN = "https://cloud.r-project.org"
-))
-```
-
-For GitHub development builds, use the [shared installer](https://github.com/oligopod/ioverse).
-It builds guides with Pandoc by default. Set `build_vignettes = FALSE` to skip them.
-
-```r
-source("https://raw.githubusercontent.com/oligopod/ioverse/main/tools/install_ioverse.R")
-install_ioverse("vertical")
-```
-
-The tariff and quota examples run without `trade` or `coordination`.
+production at the initial prices. See [circular benchmarks](https://github.com/oligopod/vertical/blob/main/docs/circular-performance.md).
 
 ## Task guides
 
@@ -134,7 +141,7 @@ The tariff and quota examples run without `trade` or `coordination`.
 
 Use `browseVignettes("vertical")` after installing a build that includes the guides.
 
-## A four-product market
+## Calibrate a four-product market
 
 Start with four independent supplier/retailer pairs and an outside share of 35%.
 For this teaching example, Logit demand with coefficient -1 implies the markup
@@ -233,11 +240,9 @@ equations identify a consistent local solution. With ordinary Bertrand and
 price against physical costs across both tiers. Set initial internal transfers
 at cost and their supplier margins to `NA`. This option excludes trade policy.
 
-## Implemented models
+## Two-tier bargaining models
 
-```r
-vertical::supportedModels()
-```
+Run `vertical::supportedModels()` for the registry of two-tier bargaining models.
 
 | Demand | Variant | Downstream game |
 | --- | --- | --- |
@@ -245,9 +250,10 @@ vertical::supportedModels()
 | `"logit_nests"` | `"standard"` | Nested Logit pricing and upstream bargaining; supply a nest for each product and calibrate or specify its scale |
 | `"logit"` | `"auction2nd"` | Second-score auction and upstream bargaining |
 
-Select these with `calibrate(demand = ..., variant = ...)`. The registry marks
-calibration and simulation support explicitly. Structural `specify()` and model
-`respecify()` routes are not implemented for these vertical models.
+Select these with `calibrate(demand = ..., variant = ...)` or pass a
+`model_spec()` to `calibrate_model()`. Both use linked observations for
+calibration. The `specify_model()` call in the production-network example
+takes a network specification and solves from supplied primitives.
 
 For nested Bertrand, both `calibrate()` and `vertical.barg()` estimate one
 common scale by default. Use `nest_constraint = FALSE` for separate scales.

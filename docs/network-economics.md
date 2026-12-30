@@ -1,5 +1,8 @@
 # Phase 0 working note — Simultaneous decisions on a production DAG
 
+Historical design note from Phase 0. See the [current network specification](production-networks.md)
+for the implemented model, including circular networks.
+
 ## Markets, products and edges
 
 **Nodes are markets. Edges are product-specific.** Let $m(i)$ be the market containing product $i$, and $I_m$ the products in market $m$. A product ID identifies a particular offering, including its establishment where relevant. Several owners can compete in one market, and the same owner can participate in several markets.

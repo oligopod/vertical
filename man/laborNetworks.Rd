@@ -5,16 +5,17 @@
 \alias{laborNetworks}
 \title{Mergers across labor and product markets}
 \format{
-A list with two elements. The anchors table reports separate medians
-of price, unit margin and wage in 100,000 US dollars per worker, the
-product outside share and the displacement probability. Each entry in
-cases contains a jobs table for sc_labor followed by the markets, products,
-categories and edges tables for supply_chain.
+A list with two elements. The \code{anchors} table reports separate
+medians of \code{price}, \code{margin} and \code{wage} in 100,000 US
+dollars per worker, the product \code{outside} share and the
+\code{displacement} probability. Each entry in \code{cases} contains a
+\code{jobs} table for \code{sc_labor()} followed by the \code{markets},
+\code{products}, \code{categories} and \code{edges} tables for
+\code{supply_chain()}.
 }
 \source{
-Hosken, Larson-Koester and Taragin, Labor and Product Market Effects
-of Mergers. Market configurations and replication summary tables for
-2006 US hospitals and 1991 Colombian manufacturing.
+Market configurations and replication summary tables for 2006 US
+hospitals and 1991 Colombian manufacturing.
 }
 \usage{
 laborNetworks
@@ -24,15 +25,15 @@ Five illustrative networks separate competition for workers from
 competition for customers. Firms F1 and F2 are the proposed merging parties.
 }
 \details{
-In both, firms hire and sell in one region. In labor_only, firms F1
-and F2 hire locally but sell in separate product markets. In product_only,
+In \code{both}, firms hire and sell in one region. In \code{labor_only}, firms F1
+and F2 hire locally but sell in separate product markets. In \code{product_only},
 all firms sell together and each hires in just one of two regions, with
-F1 and F2 in different regions. In asymmetric, only F1 hires locally.
-In parties_single_home, F1 and F2 hire in different regions and the three
+F1 and F2 in different regions. In \code{asymmetric}, only F1 hires locally.
+In \code{parties_single_home}, F1 and F2 hire in different regions and the three
 rivals hire in both. Each establishment sells a distinct product.
 
 The first two layouts use hospital benchmarks. The third uses Colombian
-manufacturing benchmarks. The last two reuse the both benchmark.
+manufacturing benchmarks. The last two reuse the \code{both} benchmark.
 Establishments start with one worker and one unit of output. Divide
 employment and sales equally within each market after reserving 52 percent
 of employment and the indicated fraction of sales for outside options.
@@ -40,9 +41,9 @@ Wages and margins are normalized by the reference price. Logit price
 sensitivity matches the reference margin at the mean owner share across
 establishments. Each owner's combined share determines its markup.
 
-Use sc_labor_bargain to negotiate wages. Set update = FALSE to
+Use \code{sc_labor_bargain()} to negotiate wages. Set \code{update = FALSE} to
 hold alternative earnings fixed while wages adjust. Pass the original
-supply chain to specify_model to hold wages themselves fixed.
+supply chain to \code{specify_model()} to hold wages themselves fixed.
 All establishment assignments and shares are illustrative.
 }
 \examples{
@@ -57,5 +58,12 @@ ids <- x$jobs$id[x$jobs$owner == "F2"]
 deal <- counterfactual(ownership = setNames(rep("F1", length(ids)), ids))
 post <- vertical::simulate(fit, deal)
 chain_state(post)$prices
+}
+\references{
+Hosken, Larson-Koester and Taragin. Labor and Product Market
+Effects of Mergers.
+}
+\seealso{
+\code{\link[=sc_labor]{sc_labor()}}, \code{\link[=sc_labor_bargain]{sc_labor_bargain()}}, \code{\link[=supply_chain]{supply_chain()}}
 }
 \keyword{datasets}

@@ -5,22 +5,21 @@
 \alias{softDrinks}
 \title{Soft drink bottler integration and rival brands}
 \format{
-A list with inputs and lopez (product id, firm, price p in dollars
-per 12 ounces, unit share s and own elasticity elast), fitted demand slope
-\code{alpha}, concentrate quote in dollars per 12 ounces, assumed margins
-as fractions, published comparison \code{targets} and four scenarios each
+A list with \code{inputs} and \code{lopez} tables (product
+\code{id}, \code{firm}, price \code{p} in dollars per 12 ounces, unit
+share \code{s} and own-price elasticity \code{elast}), positive fitted
+price sensitivity \code{alpha}, concentrate \code{quote} of 0.06625 dollars
+per 12 ounces (1.59 divided by 24), assumed \code{margins} as fractions,
+published comparison \code{targets} and four scenarios each
 for \code{Coke} and \code{Pepsi}. Target columns \code{own} and \code{dr}
 give relative changes in log prices times 100 for the acquiring cola brand
-and Dr Pepper. Each scenario contains network tables, new ownership and
-internal transfer valuation.
+and Dr Pepper. Each scenario contains \code{network} tables for
+\code{supply_chain()}, new \code{ownership} and internal transfer
+\code{valuation}.
 }
 \source{
-Luco and Marshall (2020), The Competitive Impact of Vertical
-Integration by Multiproduct Firms, Tables 2 and 6, column 2.
-\url{https://g-marshall.github.io/soda_vi.pdf}
-Lopez, Liu and Zhu (2013), Tables 1 and 3.
-\url{https://ageconsearch.umn.edu/record/155327/files/wp18.pdf}
-Yoffie and Kim (2010), Cola Wars Continue, Exhibit 5.
+Luco and Marshall (2020), Tables 2 and 6 (column 2).
+Lopez, Liu and Zhu (2013), Tables 1 and 3. Yoffie and Kim (2010), Exhibit 5.
 }
 \usage{
 softDrinks
@@ -81,5 +80,18 @@ compareBottlers <- function(deal, brand) {
 }
 # Model changes are relative to the other cola brand. The paper uses nonintegrated bottlers.
 list(Coke = compareBottlers("Coke", "C"), Pepsi = compareBottlers("Pepsi", "P"))
+}
+\references{
+Luco and Marshall (2020). The Competitive Impact of Vertical
+Integration by Multiproduct Firms.
+\url{https://g-marshall.github.io/soda_vi.pdf}
+
+Lopez, Liu and Zhu (2013).
+\url{https://ageconsearch.umn.edu/record/155327/files/wp18.pdf}
+
+Yoffie and Kim (2010). Cola Wars Continue.
+}
+\seealso{
+\code{\link[=supply_chain]{supply_chain()}}, \code{\link[=chain_change]{chain_change()}}, \link{network_reports}
 }
 \keyword{datasets}

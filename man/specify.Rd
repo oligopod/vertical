@@ -2,7 +2,7 @@
 % Please edit documentation in R/VerticalArchitecture.R
 \name{specify}
 \alias{specify}
-\title{Specify a vertical model from supplied structural parameters}
+\title{Supplied parameters for vertical bargaining and supply networks}
 \usage{
 specify(...)
 }
@@ -10,12 +10,14 @@ specify(...)
 \item{...}{Arguments for a supplied-parameter specification.}
 }
 \value{
-Signals an error because supplied-parameter specification is
-unavailable. Use \code{\link[=calibrate]{calibrate()}} with observed prices, shares and margins.
+\code{specify()} signals an error. For two-tier bargaining use
+\code{\link[=calibrate]{calibrate()}} with observed prices, shares and margins.
 }
 \description{
-The registered vertical entries intentionally have \code{specify = FALSE}.
+The two-tier bargaining models in \code{\link[=supportedModels]{supportedModels()}} require calibration
+and have \code{specify = FALSE}. For a supply network with supplied primitives,
+build a \code{\link[=supply_chain]{supply_chain()}} specification and solve it with \code{\link[=specify_model]{specify_model()}}.
 }
 \seealso{
-\code{\link[=supportedModels]{supportedModels()}}
+\code{\link[=calibrate_model]{calibrate_model()}}, \code{\link[=supply_chain]{supply_chain()}}, \code{\link[=supportedModels]{supportedModels()}}
 }

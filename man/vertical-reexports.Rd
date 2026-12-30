@@ -48,25 +48,42 @@ supported changes. \code{simulate()} solves an equilibrium for one step or makes
 \code{CounterfactualPath} for several. \code{\link[antitrust:CounterfactualPath-class]{antitrust::result_at()}} and
 \code{\link[antitrust:CounterfactualPath-class]{antitrust::final_result()}} retrieve the solved models. \code{simulate_steps()}
 continues from a solved result. See \code{\link[=vertical_path_prices]{vertical_path_prices()}} to read either
-tier along a path. The registered vertical models have no
+tier along a path. For supply networks, \code{\link[=chain_change]{chain_change()}} edits the graph
+and \code{\link[=chain_state]{chain_state()}} returns the quantities, prices and contracts in a
+solved state. The registered two-tier bargaining models have no
 \code{\link[antitrust:respecify]{antitrust::respecify()}} method.
 }
 
-\section{Read prices, quantities and welfare}{
+\section{Read outcomes for linked pairs}{
 
 \code{calcPrices()}, \code{calcMC()}, \code{calcMargins()}, and
 \code{calcProducerSurplus()} return lists with \code{up} and \code{down} entries.
 \code{calcShares()}, \code{calcQuantities()}, \code{calcRevenues()}, \code{elast()} and
 \code{diversion()} describe the downstream market. These readers accept
 \code{VerticalFit} and \code{VerticalTradeFit} for baseline results. On a solved
-vertical model, use \code{pre} to select the state. \code{calcPriceDelta()}
+linked model, use \code{pre} to select the state. \code{calcPriceDelta()}
 compares prices by tier, and \code{CV()} measures the change in downstream
 consumer welfare. Both require a solved scenario.
 }
 
+\section{Read outcomes for supply networks}{
+
+For general networks, \code{calcPrices()}, \code{calcMC()}, \code{calcMargins()},
+\code{calcShares()}, \code{calcQuantities()}, \code{calcRevenues()}, and
+\code{calcProducerSurplus()} group sales by seller market on \code{SupplyChainFit}
+and \code{SupplyChainResult} objects. Final sales use product IDs and input
+sales use contract IDs. Select a single \code{market} or specific \code{edge} IDs
+for a named vector. On a solved step, \code{pre = TRUE} (the default) reads
+the state immediately before that step and \code{pre = FALSE} reads its outcome.
+Calibrated networks of dedicated pairs retain the tier reports while the
+pairings are unchanged, unless a network view is requested. See
+\link{network_reports} for price changes, concentration, substitution and
+diagnostic reports.
+}
+
 \section{Screen ownership and inspect calibration}{
 
-\code{hhi()} supports upstream and downstream concentration. Use
+For linked pairs, \code{hhi()} supports upstream and downstream concentration. Use
 \code{\link[antitrust:HHI-Functions]{antitrust::HHI()}} directly with supplied shares and ownership.
 \code{HypoMonTest()} delegates to the downstream demand model.
 \code{summary()} gives fit metadata or a solved-equilibrium report.
@@ -86,5 +103,5 @@ and bargaining parameters on the underlying vertical model.
 \seealso{
 \link[=simulate,VerticalFit-method]{Simulate a vertical counterfactual},
 \link[=vertical-methods]{Economic measures for vertical equilibrium models},
-\code{\link[antitrust:CV-Methods]{antitrust::CV()}}, \code{\link[antitrust:HHI-Methods]{antitrust::hhi()}}
+\link{network_reports}, \code{\link[antitrust:CV-Methods]{antitrust::CV()}}, \code{\link[antitrust:HHI-Methods]{antitrust::hhi()}}
 }

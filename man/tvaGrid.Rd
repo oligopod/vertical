@@ -5,16 +5,14 @@
 \alias{tvaGrid}
 \title{Electricity sales and pumped storage in the TVA system}
 \format{
-A list with deliveries by channel (MWh and dollars), pumping and
-generation at the storage plant (MWh), and a network for supply_chain.
+A list with \code{deliveries} by \code{channel} (\code{MWh} and
+\code{dollars}), \code{pumping} and \code{generation} at the storage plant
+(both in MWh), and a \code{network} for \code{supply_chain()}.
 }
 \source{
 US Energy Information Administration, calendar year 2023.
-Form EIA-861, Operational Data and Sales to Ultimate Customers, utility
-18642, bundled service summed across states.
-\url{https://www.eia.gov/electricity/data/eia861/}
-Form EIA-923, Page 1 Energy Storage, plant 6151, and coalPower sources.
-\url{https://www.eia.gov/electricity/data/eia923/}
+Form EIA-861, utility 18642, bundled service summed across states.
+Form EIA-923, Page 1 Energy Storage, plant 6151, and sources for \code{coalPower}.
 }
 \usage{
 tvaGrid
@@ -25,14 +23,14 @@ Valley Authority grid. Change pumping efficiency at Raccoon Mountain
 while keeping final deliveries and the gross generation mix fixed.
 }
 \details{
-Start with coalPower at CES elasticity 2. Deliveries include losses
+Start with \code{coalPower} at CES elasticity 2. Deliveries include losses
 and own use as a balancing item. Add pumping to reported disposition to
 recover gross grid supply because net generation already deducts pumping.
 The residual covers all sources except the two coal plants and storage
 generation. Grid inputs are required in fixed proportions. Storage
 requires pumping MWh per generated MWh and returns electricity to the grid.
 
-The example uses chain_flows at observed annual average sales prices.
+The example uses \code{chain_flows()} at observed annual average sales prices.
 Separate terminal markets have normalized demand to reproduce quantities.
 The balancing item and internal transfers have unit quotes. Only coal
 procurement has substitution across suppliers. This annual exercise
@@ -45,5 +43,15 @@ i <- x$categories$category == "pumping"
 x$categories$requirement[i] <- .95 * x$categories$requirement[i]
 after <- chain_flows(do.call(supply_chain, x))
 after$quantities["grid"] - base$quantities["grid"]
+}
+\references{
+US Energy Information Administration. Form EIA-861, Operational
+Data and Sales to Ultimate Customers.
+\url{https://www.eia.gov/electricity/data/eia861/}
+Form EIA-923, Power Plant Operations Report.
+\url{https://www.eia.gov/electricity/data/eia923/}
+}
+\seealso{
+\link{coalPower}, \code{\link[=supply_chain]{supply_chain()}}, \code{\link[=chain_flows]{chain_flows()}}
 }
 \keyword{datasets}

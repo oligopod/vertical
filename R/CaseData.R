@@ -193,15 +193,15 @@
 #' Five illustrative networks separate competition for workers from
 #' competition for customers. Firms F1 and F2 are the proposed merging parties.
 #'
-#' In both, firms hire and sell in one region. In labor_only, firms F1
-#' and F2 hire locally but sell in separate product markets. In product_only,
+#' In \code{both}, firms hire and sell in one region. In \code{labor_only}, firms F1
+#' and F2 hire locally but sell in separate product markets. In \code{product_only},
 #' all firms sell together and each hires in just one of two regions, with
-#' F1 and F2 in different regions. In asymmetric, only F1 hires locally.
-#' In parties_single_home, F1 and F2 hire in different regions and the three
+#' F1 and F2 in different regions. In \code{asymmetric}, only F1 hires locally.
+#' In \code{parties_single_home}, F1 and F2 hire in different regions and the three
 #' rivals hire in both. Each establishment sells a distinct product.
 #'
 #' The first two layouts use hospital benchmarks. The third uses Colombian
-#' manufacturing benchmarks. The last two reuse the both benchmark.
+#' manufacturing benchmarks. The last two reuse the \code{both} benchmark.
 #' Establishments start with one worker and one unit of output. Divide
 #' employment and sales equally within each market after reserving 52 percent
 #' of employment and the indicated fraction of sales for outside options.
@@ -209,19 +209,23 @@
 #' sensitivity matches the reference margin at the mean owner share across
 #' establishments. Each owner's combined share determines its markup.
 #'
-#' Use sc_labor_bargain to negotiate wages. Set update = FALSE to
+#' Use \code{sc_labor_bargain()} to negotiate wages. Set \code{update = FALSE} to
 #' hold alternative earnings fixed while wages adjust. Pass the original
-#' supply chain to specify_model to hold wages themselves fixed.
+#' supply chain to \code{specify_model()} to hold wages themselves fixed.
 #' All establishment assignments and shares are illustrative.
 #'
-#' @format A list with two elements. The anchors table reports separate medians
-#' of price, unit margin and wage in 100,000 US dollars per worker, the
-#' product outside share and the displacement probability. Each entry in
-#' cases contains a jobs table for sc_labor followed by the markets, products,
-#' categories and edges tables for supply_chain.
-#' @source Hosken, Larson-Koester and Taragin, Labor and Product Market Effects
-#' of Mergers. Market configurations and replication summary tables for
-#' 2006 US hospitals and 1991 Colombian manufacturing.
+#' @format A list with two elements. The \code{anchors} table reports separate
+#' medians of \code{price}, \code{margin} and \code{wage} in 100,000 US
+#' dollars per worker, the product \code{outside} share and the
+#' \code{displacement} probability. Each entry in \code{cases} contains a
+#' \code{jobs} table for \code{sc_labor()} followed by the \code{markets},
+#' \code{products}, \code{categories} and \code{edges} tables for
+#' \code{supply_chain()}.
+#' @source Market configurations and replication summary tables for 2006 US
+#' hospitals and 1991 Colombian manufacturing.
+#' @references Hosken, Larson-Koester and Taragin. Labor and Product Market
+#' Effects of Mergers.
+#' @seealso [sc_labor()], [sc_labor_bargain()], [supply_chain()]
 #' @examples
 #' x <- laborNetworks$cases$labor_only
 #' post <- sc_labor_bargain(x, c(J2 = "F1"), .88 * x$jobs$wage)
@@ -262,18 +266,22 @@
 #' costs at fixed generation and leaves supplier pricing, dispatch and
 #' retail demand unspecified.
 #'
-#' @format A list with receipts, generation and cases. The nine receipts rows
-#' identify each plant, supplier and delivery link (\code{edge}). Heat received
+#' @format A list with \code{receipts}, \code{generation} and \code{cases}.
+#' The nine receipt rows identify each \code{plant}, \code{supplier} and
+#' delivery link (\code{edge}). Heat received
 #' (\code{heat}) is in millions of British thermal units (MMBtu),
 #' \code{dollars} is total delivered cost, \code{price} is dollars per MMBtu
-#' and \code{share} is the fraction of plant coal expenditure. The generation
-#' table gives plant IDs and coal-fired net generation (\code{plantMWh}, in
+#' and \code{share} is the fraction of plant coal expenditure. The
+#' \code{generation} table gives plant IDs (\code{plantID}), plant names
+#' (\code{plant}) and coal-fired net generation (\code{plantMWh}, in
 #' megawatt-hours). Each case contains four tables ready for
 #' \code{\link{supply_chain}}, keyed by the assumed CES elasticity.
-#' @source US Energy Information Administration, Form EIA-923, 2023 final
-#' revision, pages 1 and 5 of the schedules 2 through 5 workbook, plants
-#' 3407 and 1379, operator 18642.
+#' @source Pages 1 and 5 of the Form EIA-923 schedules 2 through 5 workbook,
+#' plants 3407 and 1379, operator 18642.
+#' @references US Energy Information Administration. Form EIA-923,
+#' 2023 final revision.
 #' \url{https://www.eia.gov/electricity/data/eia923/archive/xls/f923_2023.zip}
+#' @seealso [tvaGrid], [supply_chain()], [chain_flows()]
 #' @examples
 #' d <- coalPower$receipts
 #' bill <- function(x, increase) {
@@ -292,27 +300,31 @@
 #' Valley Authority grid. Change pumping efficiency at Raccoon Mountain
 #' while keeping final deliveries and the gross generation mix fixed.
 #'
-#' Start with coalPower at CES elasticity 2. Deliveries include losses
+#' Start with \code{coalPower} at CES elasticity 2. Deliveries include losses
 #' and own use as a balancing item. Add pumping to reported disposition to
 #' recover gross grid supply because net generation already deducts pumping.
 #' The residual covers all sources except the two coal plants and storage
 #' generation. Grid inputs are required in fixed proportions. Storage
 #' requires pumping MWh per generated MWh and returns electricity to the grid.
 #'
-#' The example uses chain_flows at observed annual average sales prices.
+#' The example uses \code{chain_flows()} at observed annual average sales prices.
 #' Separate terminal markets have normalized demand to reproduce quantities.
 #' The balancing item and internal transfers have unit quotes. Only coal
 #' procurement has substitution across suppliers. This annual exercise
 #' does not model hourly dispatch, storage arbitrage or strategic tariffs.
 #'
-#' @format A list with deliveries by channel (MWh and dollars), pumping and
-#' generation at the storage plant (MWh), and a network for supply_chain.
+#' @format A list with \code{deliveries} by \code{channel} (\code{MWh} and
+#' \code{dollars}), \code{pumping} and \code{generation} at the storage plant
+#' (both in MWh), and a \code{network} for \code{supply_chain()}.
 #' @source US Energy Information Administration, calendar year 2023.
-#' Form EIA-861, Operational Data and Sales to Ultimate Customers, utility
-#' 18642, bundled service summed across states.
+#' Form EIA-861, utility 18642, bundled service summed across states.
+#' Form EIA-923, Page 1 Energy Storage, plant 6151, and sources for \code{coalPower}.
+#' @references US Energy Information Administration. Form EIA-861, Operational
+#' Data and Sales to Ultimate Customers.
 #' \url{https://www.eia.gov/electricity/data/eia861/}
-#' Form EIA-923, Page 1 Energy Storage, plant 6151, and coalPower sources.
+#' Form EIA-923, Power Plant Operations Report.
 #' \url{https://www.eia.gov/electricity/data/eia923/}
+#' @seealso [coalPower], [supply_chain()], [chain_flows()]
 #' @examples
 #' x <- tvaGrid$network
 #' base <- chain_flows(do.call(supply_chain, x))
@@ -335,21 +347,24 @@
 #' absolute value. Infer distribution costs and bargaining weights so
 #' all cases match aggregate distributor shares, prices and starting fees.
 #'
-#' In fixed, satellite fees stay constant. In backup and discounted,
+#' In \code{fixed}, satellite fees stay constant. In \code{backup} and \code{discounted},
 #' each distributor also offers a version without the RSN in the same
 #' nest. Assume a four dollar willingness to pay for sports, nest scale
 #' 0.04 and a price discount of zero or 1.48 dollars respectively.
-#' The backup is available even before disagreement. In exit, losing
+#' The backup is available even before disagreement. In \code{exit}, losing
 #' the RSN removes the entire bundle. Use this extreme assumption only
 #' as a stress test. The example uses a near-zero internal transfer price
 #' after integration. Carriage decisions and regional heterogeneity in
 #' the paper are outside this illustration.
 #'
-#' @format A list of distributor shares, monthly prices in dollars, the fee per
-#' subscriber in dollars, and four cases ready for supply_chain.
-#' @source Crawford, Lee, Whinston and Yurukoglu (2018), The Welfare Effects
-#' of Vertical Integration in Multichannel Television Markets, Tables
-#' III, A.I and A.VIII. \url{https://web.stanford.edu/~ayurukog/ECTA14031.pdf}
+#' @format A list of distributor \code{shares}, monthly \code{prices} in
+#' dollars, the \code{fee} per subscriber in dollars, and four \code{cases}
+#' ready for \code{supply_chain()}.
+#' @source Crawford et al. (2018), Tables III, A.I and A.VIII.
+#' @references Crawford, Lee, Whinston and Yurukoglu (2018). The Welfare Effects
+#' of Vertical Integration in Multichannel Television Markets.
+#' \url{https://web.stanford.edu/~ayurukog/ECTA14031.pdf}
+#' @seealso [supply_chain()], [chain_change()], [network_reports]
 #' @examples
 #' deal <- combine_counterfactuals(counterfactual(ownership = c(RSN = "cable")),
 #'                                 chain_change(valuation = c(E1 = 1e-7)))
@@ -397,20 +412,28 @@
 #' are within-store estimates from scanner data. The model uses representative
 #' averages in place of the scanner panel, regression weights and fixed effects.
 #'
-#' @format A list with inputs and lopez (product id, firm, price p in dollars
-#' per 12 ounces, unit share s and own elasticity elast), fitted demand slope
-#' \code{alpha}, concentrate quote in dollars per 12 ounces, assumed margins
-#' as fractions, published comparison \code{targets} and four scenarios each
+#' @format A list with \code{inputs} and \code{lopez} tables (product
+#' \code{id}, \code{firm}, price \code{p} in dollars per 12 ounces, unit
+#' share \code{s} and own-price elasticity \code{elast}), positive fitted
+#' price sensitivity \code{alpha}, concentrate \code{quote} of 0.06625 dollars
+#' per 12 ounces (1.59 divided by 24), assumed \code{margins} as fractions,
+#' published comparison \code{targets} and four scenarios each
 #' for \code{Coke} and \code{Pepsi}. Target columns \code{own} and \code{dr}
 #' give relative changes in log prices times 100 for the acquiring cola brand
-#' and Dr Pepper. Each scenario contains network tables, new ownership and
-#' internal transfer valuation.
-#' @source Luco and Marshall (2020), The Competitive Impact of Vertical
-#' Integration by Multiproduct Firms, Tables 2 and 6, column 2.
+#' and Dr Pepper. Each scenario contains \code{network} tables for
+#' \code{supply_chain()}, new \code{ownership} and internal transfer
+#' \code{valuation}.
+#' @source Luco and Marshall (2020), Tables 2 and 6 (column 2).
+#' Lopez, Liu and Zhu (2013), Tables 1 and 3. Yoffie and Kim (2010), Exhibit 5.
+#' @references Luco and Marshall (2020). The Competitive Impact of Vertical
+#' Integration by Multiproduct Firms.
 #' \url{https://g-marshall.github.io/soda_vi.pdf}
-#' Lopez, Liu and Zhu (2013), Tables 1 and 3.
+#'
+#' Lopez, Liu and Zhu (2013).
 #' \url{https://ageconsearch.umn.edu/record/155327/files/wp18.pdf}
-#' Yoffie and Kim (2010), Cola Wars Continue, Exhibit 5.
+#'
+#' Yoffie and Kim (2010). Cola Wars Continue.
+#' @seealso [supply_chain()], [chain_change()], [network_reports]
 #' @examples
 #' effects <- function(x, brand) {
 #'   fit <- specify_model(do.call(supply_chain, x$network))
@@ -473,19 +496,25 @@
 #' combines these conduct and demand assumptions with industry energy bills
 #' and prices to illustrate how a shock propagates.
 #'
-#' @format A list with bills (annual million dollars), quotes (gas in dollars per
-#' thousand cubic feet and electricity in dollars per MWh), scale (combined
-#' bill in million dollars), assumed generator margins and two lists of
-#' supply_chain inputs, linked and direct. Each list has low, middle and
-#' high margin cases.
+#' @format A list with \code{bills} (annual million dollars), \code{quotes}
+#' (gas in dollars per thousand cubic feet and electricity in dollars per MWh),
+#' \code{scale} (combined bill in million dollars), assumed generator
+#' \code{margins} as fractions, and two lists of \code{supply_chain()} inputs,
+#' \code{linked} and \code{direct}. Each list has \code{low}, \code{middle}
+#' and \code{high} margin cases.
 #' @source US Energy Information Administration, 2022 Manufacturing Energy
-#' Consumption Survey, Tables 7.1 and 7.9.
+#' Consumption Survey, Tables 7.1 and 7.9, and 2022 national electric power
+#' sector generation mix, fuel intensity and gas prices.
+#' @references US Energy Information Administration. 2022 Manufacturing
+#' Energy Consumption Survey.
 #' \url{https://www.eia.gov/consumption/manufacturing/data/2022/}
-#' National generation mix, fuel intensity and gas price for electric power
-#' in 2022.
+#'
+#' US Energy Information Administration. Electric power generation mix,
+#' fuel intensity and natural gas price series.
 #' \url{https://www.eia.gov/todayinenergy/detail.php?id=55960}
 #' \url{https://www.eia.gov/tools/faqs/faq.php?id=667}
 #' \url{https://www.eia.gov/dnav/ng/ng_pri_sum_a_epg0_peu_dmcf_a.htm}
+#' @seealso [supply_chain()], [chain_state()], [coalPower]
 #' @examples
 #' run <- function(x, shock = character()) {
 #'   i <- which(is.element(x$edges$id, shock))
@@ -544,11 +573,13 @@
 #' @format A list with seven elements.
 #' \describe{
 #'   \item{plants}{43 operating plants. The unique key is \code{plant}.
-#'   Columns give firm, city, state, daily capacity in head, Census place
-#'   ID and latitude and longitude in degrees. Plants can share a place ID.}
-#'   \item{counties}{1,993 counties in 39 states with state, five-digit
-#'   FIPS ID, annual fed cattle sales in head, a logical imputation flag,
-#'   county name, coordinates in degrees and contracting region.}
+#'   Columns give \code{firm}, \code{city}, \code{state}, daily capacity
+#'   in head (\code{daily}), Census place \code{id}, and latitude (\code{lat})
+#'   and longitude (\code{lon}) in degrees. Plants can share a place ID.}
+#'   \item{counties}{1,993 counties in 39 states, with \code{state}, five-digit
+#'   FIPS \code{id}, annual fed cattle \code{sales} in head, a flag
+#'   \code{imputed}, county name (\code{place}), coordinates in degrees
+#'   (\code{lat}, \code{lon}), and contracting \code{region}.}
 #'   \item{alpha}{Published logit price sensitivity per dollar per retail pound.}
 #'   \item{cost, wholesale}{Base marginal processing cost and wholesale
 #'   beef price in dollars per retail pound.}
@@ -558,13 +589,18 @@
 #'   \item{contracts}{Share of supply committed under contracts by region
 #'   from supplementary Table S3. Index by \code{counties$region}.}
 #' }
-#' @source Moschini and Smith, Spatial price competition and buyer power in the
+#' @source Plant capacity and contracting inputs from Moschini and Smith.
+#' County cattle sales from the 2022 USDA Census of Agriculture. County and
+#' plant town coordinates from US Census Bureau Gazetteer files (2022, with
+#' 2021 county records for Connecticut).
+#' @references Moschini and Smith. Spatial price competition and buyer power in the
 #' U.S. beef packing industry, \doi{10.1111/ajae.70003}.
 #' \url{https://www.card.iastate.edu/files/publications/pdf/25WP673.pdf}
 #' USDA Census of Agriculture, cattle on feed sold for slaughter.
 #' \url{https://www.nass.usda.gov/Publications/AgCensus/2022/}
 #' US Census Bureau Gazetteer files, 2022, with 2021 Connecticut counties.
 #' \url{https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html}
+#' @seealso [supply_chain()], [network_reports]
 #' @examples
 #' x <- spatialBeef
 #' xyz <- function(d) {

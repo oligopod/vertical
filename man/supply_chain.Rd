@@ -42,8 +42,12 @@ chain_state(object, pre = FALSE)
 \arguments{
 \item{markets}{A data frame with unique character \code{id} or a
 directed \code{igraph} with one vertex per market. Final markets
-need positive \code{size} and \code{alpha}. For Logit these are market
-volume and price sensitivity. For CES they are total expenditure and the
+need positive \code{size} and \code{alpha}. For seller Logit these are market
+volume and the magnitude of price sensitivity. Mean utility is
+\eqn{\delta - \alpha p}. The slope on price is \eqn{-\alpha}, which is
+the signed coefficient used by ordinary seller Logit models in
+\pkg{antitrust} and by two-tier Logit bargaining calibration.
+For CES they are total expenditure and the
 between-nest substitution elasticity (\code{gamma} in antitrust, greater
 than one). Use NA for both in input-only markets. Logical
 \code{outside} defaults to TRUE. With FALSE, final customers choose among

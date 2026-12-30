@@ -12,6 +12,11 @@ premium models need an advanced sensor. When two of three sensor
 suppliers merge, how much of the decline in premium sales goes to basic
 cameras? Does either maker still want to offer both models?
 
+As in the [beverage network](production-network.html), a merger among input
+suppliers can shift sales toward final products that use different inputs.
+Here we also check whether each camera maker can still cover the fixed
+cost of selling its premium model.
+
 ## Represent quality with two products per firm
 
 The numbers are hypothetical. A market of 1,000 consumers chooses
@@ -20,6 +25,11 @@ sensitivity one, the extra 1.5 units of mean utility for a premium
 camera give it a 1.5 unit willingness-to-pay advantage at each brand.
 All four cameras have the same base production cost. Basic sensors
 are included in that cost. The advanced component costs extra.
+
+For seller Logit, `supply_chain()` takes the positive price sensitivity
+`alpha` in $\delta - \alpha p$. Here `alpha = 1` corresponds to a
+signed price coefficient of $-1$ in ordinary seller Logit in `antitrust`
+and in [two-tier Logit bargaining calibration](linked-supply-chain-merger.html).
 
 ```{r}
 library(vertical)

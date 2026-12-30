@@ -1,5 +1,7 @@
 url: https://oligopod.github.io/vertical/
 destination: .scratch/pkgdown
+home:
+  sidebar: false
 template:
   bootstrap: 5
   math-rendering: mathjax
@@ -13,7 +15,7 @@ navbar:
     ioverse:
       text: ioverse
       menu:
-      - text: Oligopod home
+      - text: ioverse guide
         href: https://oligopod.github.io/ioverse/
       - text: Installation and checks
         href: https://github.com/oligopod/ioverse

@@ -5,21 +5,17 @@
 \alias{paperEnergy}
 \title{Direct and indirect natural gas purchases by US paper mills}
 \format{
-A list with bills (annual million dollars), quotes (gas in dollars per
-thousand cubic feet and electricity in dollars per MWh), scale (combined
-bill in million dollars), assumed generator margins and two lists of
-supply_chain inputs, linked and direct. Each list has low, middle and
-high margin cases.
+A list with \code{bills} (annual million dollars), \code{quotes}
+(gas in dollars per thousand cubic feet and electricity in dollars per MWh),
+\code{scale} (combined bill in million dollars), assumed generator
+\code{margins} as fractions, and two lists of \code{supply_chain()} inputs,
+\code{linked} and \code{direct}. Each list has \code{low}, \code{middle}
+and \code{high} margin cases.
 }
 \source{
 US Energy Information Administration, 2022 Manufacturing Energy
-Consumption Survey, Tables 7.1 and 7.9.
-\url{https://www.eia.gov/consumption/manufacturing/data/2022/}
-National generation mix, fuel intensity and gas price for electric power
-in 2022.
-\url{https://www.eia.gov/todayinenergy/detail.php?id=55960}
-\url{https://www.eia.gov/tools/faqs/faq.php?id=667}
-\url{https://www.eia.gov/dnav/ng/ng_pri_sum_a_epg0_peu_dmcf_a.htm}
+Consumption Survey, Tables 7.1 and 7.9, and 2022 national electric power
+sector generation mix, fuel intensity and gas prices.
 }
 \usage{
 paperEnergy
@@ -83,5 +79,19 @@ round(cbind(powerUSDperMWh = outcomes[, "power_per_MWh"],
             outputChangePct = pct[, "output"]), 2)
 round(c(lossOmittedPct = 100 * (1 - pct["without_link", "output"] /
                                      pct["both", "output"])), 1)
+}
+\references{
+US Energy Information Administration. 2022 Manufacturing
+Energy Consumption Survey.
+\url{https://www.eia.gov/consumption/manufacturing/data/2022/}
+
+US Energy Information Administration. Electric power generation mix,
+fuel intensity and natural gas price series.
+\url{https://www.eia.gov/todayinenergy/detail.php?id=55960}
+\url{https://www.eia.gov/tools/faqs/faq.php?id=667}
+\url{https://www.eia.gov/dnav/ng/ng_pri_sum_a_epg0_peu_dmcf_a.htm}
+}
+\seealso{
+\code{\link[=supply_chain]{supply_chain()}}, \code{\link[=chain_state]{chain_state()}}, \link{coalPower}
 }
 \keyword{datasets}

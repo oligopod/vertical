@@ -33,21 +33,36 @@ NULL
 #' `CounterfactualPath` for several. [antitrust::result_at()] and
 #' [antitrust::final_result()] retrieve the solved models. `simulate_steps()`
 #' continues from a solved result. See [vertical_path_prices()] to read either
-#' tier along a path. The registered vertical models have no
+#' tier along a path. For supply networks, [chain_change()] edits the graph
+#' and [chain_state()] returns the quantities, prices and contracts in a
+#' solved state. The registered two-tier bargaining models have no
 #' [antitrust::respecify()] method.
 #'
-#' @section Read prices, quantities and welfare:
+#' @section Read outcomes for linked pairs:
 #' `calcPrices()`, `calcMC()`, `calcMargins()`, and
 #' `calcProducerSurplus()` return lists with `up` and `down` entries.
 #' `calcShares()`, `calcQuantities()`, `calcRevenues()`, `elast()` and
 #' `diversion()` describe the downstream market. These readers accept
 #' `VerticalFit` and `VerticalTradeFit` for baseline results. On a solved
-#' vertical model, use `pre` to select the state. `calcPriceDelta()`
+#' linked model, use `pre` to select the state. `calcPriceDelta()`
 #' compares prices by tier, and `CV()` measures the change in downstream
 #' consumer welfare. Both require a solved scenario.
 #'
+#' @section Read outcomes for supply networks:
+#' For general networks, `calcPrices()`, `calcMC()`, `calcMargins()`,
+#' `calcShares()`, `calcQuantities()`, `calcRevenues()`, and
+#' `calcProducerSurplus()` group sales by seller market on `SupplyChainFit`
+#' and `SupplyChainResult` objects. Final sales use product IDs and input
+#' sales use contract IDs. Select a single `market` or specific `edge` IDs
+#' for a named vector. On a solved step, `pre = TRUE` (the default) reads
+#' the state immediately before that step and `pre = FALSE` reads its outcome.
+#' Calibrated networks of dedicated pairs retain the tier reports while the
+#' pairings are unchanged, unless a network view is requested. See
+#' [network_reports] for price changes, concentration, substitution and
+#' diagnostic reports.
+#'
 #' @section Screen ownership and inspect calibration:
-#' `hhi()` supports upstream and downstream concentration. Use
+#' For linked pairs, `hhi()` supports upstream and downstream concentration. Use
 #' [antitrust::HHI()] directly with supplied shares and ownership.
 #' `HypoMonTest()` delegates to the downstream demand model.
 #' `summary()` gives fit metadata or a solved-equilibrium report.
@@ -63,7 +78,7 @@ NULL
 #'
 #' @seealso \link[=simulate,VerticalFit-method]{Simulate a vertical counterfactual},
 #'   \link[=vertical-methods]{Economic measures for vertical equilibrium models},
-#'   [antitrust::CV()], [antitrust::hhi()]
+#'   [network_reports], [antitrust::CV()], [antitrust::hhi()]
 #' @name vertical-reexports
 #' @aliases CV HHI HypoMonTest add_step calcDiagnostics calcMC calcMargins
 #' @aliases calcPriceDelta calcPrices calcProducerSurplus calcQuantities calcRevenues

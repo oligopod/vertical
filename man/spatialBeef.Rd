@@ -8,11 +8,13 @@
 A list with seven elements.
 \describe{
 \item{plants}{43 operating plants. The unique key is \code{plant}.
-Columns give firm, city, state, daily capacity in head, Census place
-ID and latitude and longitude in degrees. Plants can share a place ID.}
-\item{counties}{1,993 counties in 39 states with state, five-digit
-FIPS ID, annual fed cattle sales in head, a logical imputation flag,
-county name, coordinates in degrees and contracting region.}
+Columns give \code{firm}, \code{city}, \code{state}, daily capacity
+in head (\code{daily}), Census place \code{id}, and latitude (\code{lat})
+and longitude (\code{lon}) in degrees. Plants can share a place ID.}
+\item{counties}{1,993 counties in 39 states, with \code{state}, five-digit
+FIPS \code{id}, annual fed cattle \code{sales} in head, a flag
+\code{imputed}, county name (\code{place}), coordinates in degrees
+(\code{lat}, \code{lon}), and contracting \code{region}.}
 \item{alpha}{Published logit price sensitivity per dollar per retail pound.}
 \item{cost, wholesale}{Base marginal processing cost and wholesale
 beef price in dollars per retail pound.}
@@ -24,13 +26,10 @@ from supplementary Table S3. Index by \code{counties$region}.}
 }
 }
 \source{
-Moschini and Smith, Spatial price competition and buyer power in the
-U.S. beef packing industry, \doi{10.1111/ajae.70003}.
-\url{https://www.card.iastate.edu/files/publications/pdf/25WP673.pdf}
-USDA Census of Agriculture, cattle on feed sold for slaughter.
-\url{https://www.nass.usda.gov/Publications/AgCensus/2022/}
-US Census Bureau Gazetteer files, 2022, with 2021 Connecticut counties.
-\url{https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html}
+Plant capacity and contracting inputs from Moschini and Smith.
+County cattle sales from the 2022 USDA Census of Agriculture. County and
+plant town coordinates from US Census Bureau Gazetteer files (2022, with
+2021 county records for Connecticut).
 }
 \usage{
 spatialBeef
@@ -103,5 +102,17 @@ bids <- function(z) {
 head(data.frame(p[c("firm", "city", "state")],
                 common = round(bids(fit), 2), separate = round(bids(apart), 2),
                 row.names = NULL))
+}
+\references{
+Moschini and Smith. Spatial price competition and buyer power in the
+U.S. beef packing industry, \doi{10.1111/ajae.70003}.
+\url{https://www.card.iastate.edu/files/publications/pdf/25WP673.pdf}
+USDA Census of Agriculture, cattle on feed sold for slaughter.
+\url{https://www.nass.usda.gov/Publications/AgCensus/2022/}
+US Census Bureau Gazetteer files, 2022, with 2021 Connecticut counties.
+\url{https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html}
+}
+\seealso{
+\code{\link[=supply_chain]{supply_chain()}}, \link{network_reports}
 }
 \keyword{datasets}

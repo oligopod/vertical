@@ -5,13 +5,12 @@
 \alias{cableTV}
 \title{A cable operator acquires a regional sports network}
 \format{
-A list of distributor shares, monthly prices in dollars, the fee per
-subscriber in dollars, and four cases ready for supply_chain.
+A list of distributor \code{shares}, monthly \code{prices} in
+dollars, the \code{fee} per subscriber in dollars, and four \code{cases}
+ready for \code{supply_chain()}.
 }
 \source{
-Crawford, Lee, Whinston and Yurukoglu (2018), The Welfare Effects
-of Vertical Integration in Multichannel Television Markets, Tables
-III, A.I and A.VIII. \url{https://web.stanford.edu/~ayurukog/ECTA14031.pdf}
+Crawford et al. (2018), Tables III, A.I and A.VIII.
 }
 \usage{
 cableTV
@@ -29,11 +28,11 @@ zero programming marginal cost and a Logit price slope of 0.08 in
 absolute value. Infer distribution costs and bargaining weights so
 all cases match aggregate distributor shares, prices and starting fees.
 
-In fixed, satellite fees stay constant. In backup and discounted,
+In \code{fixed}, satellite fees stay constant. In \code{backup} and \code{discounted},
 each distributor also offers a version without the RSN in the same
 nest. Assume a four dollar willingness to pay for sports, nest scale
 0.04 and a price discount of zero or 1.48 dollars respectively.
-The backup is available even before disagreement. In exit, losing
+The backup is available even before disagreement. In \code{exit}, losing
 the RSN removes the entire bundle. Use this extreme assumption only
 as a stress test. The example uses a near-zero internal transfer price
 after integration. Carriage decisions and regional heterogeneity in
@@ -49,5 +48,13 @@ fees <- function(x) {
   100 * (chain_state(post)$delivered[rivals] / cableTV$fee - 1)
 }
 sapply(cableTV$cases[c("fixed", "backup")], fees)
+}
+\references{
+Crawford, Lee, Whinston and Yurukoglu (2018). The Welfare Effects
+of Vertical Integration in Multichannel Television Markets.
+\url{https://web.stanford.edu/~ayurukog/ECTA14031.pdf}
+}
+\seealso{
+\code{\link[=supply_chain]{supply_chain()}}, \code{\link[=chain_change]{chain_change()}}, \link{network_reports}
 }
 \keyword{datasets}

@@ -9,20 +9,28 @@ calibrate_model(spec, ...)
 specify_model(spec, ...)
 }
 \arguments{
-\item{spec}{A vertical model specification from \code{\link[=model_spec]{model_spec()}}.}
+\item{spec}{A two-tier bargaining specification from \code{\link[=model_spec]{model_spec()}} or a
+\code{SupplyChainDAG} from \code{\link[=supply_chain]{supply_chain()}}.}
 
-\item{...}{Named observations and options passed to \code{\link[=calibrate]{calibrate()}}.}
+\item{...}{Named observations and options for \code{\link[=calibrate]{calibrate()}} or
+inputs and solver controls described in \code{\link[=supply_chain]{supply_chain()}}.}
 }
 \value{
-\code{calibrate_model()} returns the calibrated vertical model.
-\code{specify_model()} signals an error for vertical specifications.
+\code{calibrate_model()} returns a \code{VerticalFit} for two-tier model
+specifications or a \code{SupplyChainFit} for a network. \code{specify_model()}
+returns a \code{SupplyChainFit} when the network supplies the primitives.
+With a \code{model_spec()} input, \code{specify_model()} signals an error.
 }
 \description{
-Use \code{vertical::model_spec()} to choose the model. Pass named inputs to
-\code{\link[antitrust]{calibrate_model}} or \code{\link[antitrust]{specify_model}}.
-Vertical models support calibration from linked prices and margins.
-Structural specification is unavailable. To impose nesting scales use
-\code{sigma} at calibration. See \code{\link{calibrate}}.
+For two-tier bargaining with linked prices and margins, pass a \code{\link[=model_spec]{model_spec()}}
+to \code{calibrate_model()}. Use \code{sigma} at calibration to fix nesting scales.
+}
+\details{
+For a supply network, build a specification with \code{\link[=supply_chain]{supply_chain()}}.
+Use \code{specify_model()} to solve the baseline from supplied demand, costs
+and contracts. Use \code{calibrate_model()} for supported cases with observed
+prices or margins. See \link{network_bargaining} for estimating a network of
+dedicated supplier and buyer pairs from linked observations.
 }
 \examples{
 shares <- c(.15, .20, .12, .18)
@@ -39,4 +47,10 @@ fit <- vertical::calibrate_model(
   marginsUp = markup / prices_up, ownerPreUp = owners_up,
   insideSize = 65, labels = c("one", "two", "three", "four")
 )
+
+net <- vertical::fake_network(igraph::graph_from_literal(cans -+ drinks), seed = 42)
+network_fit <- vertical::specify_model(net)
+}
+\seealso{
+\code{\link[=calibrate]{calibrate()}}, \code{\link[=supply_chain]{supply_chain()}}, \link{network_reports}
 }

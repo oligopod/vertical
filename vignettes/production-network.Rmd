@@ -26,7 +26,11 @@ strategic prices fixed. Consumers and input buyers can still substitute.
 * **Final demand.** Each final market uses Logit demand. Here `drinks`
   has market size 1,000 and price sensitivity `alpha = 1`. A drink with
   product intercept `delta` and price $p$ has mean utility
-  $\delta - \alpha p$. The outside good has utility zero by default.
+  $\delta - \alpha p$. For seller Logit, supply the positive magnitude
+  in `supply_chain()`. The corresponding signed price coefficient is
+  $-\alpha$ in ordinary seller Logit in `antitrust` and in
+  [two-tier Logit bargaining calibration](linked-supply-chain-merger.html).
+  The outside good has utility zero by default.
   The product's `price` is a starting value for the solver.
 * **Input demand.** Each buyer needs fixed amounts of its input
   categories. Tea needs half a unit each of cans and bottles per unit

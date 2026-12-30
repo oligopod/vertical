@@ -26,6 +26,11 @@ auction with Logit scores. Each bidder offers at unit cost. Its expected
 payment conditional on winning depends on competing bids and the
 outside option.
 
+In the shops' seller Logit demand, `supply_chain()` takes a positive
+`alpha` in $\delta - \alpha p$. Here `alpha = 1` corresponds to a
+signed price coefficient of $-1$ in ordinary seller Logit in `antitrust`
+and in [two-tier Logit bargaining calibration](linked-supply-chain-merger.html).
+
 ```{r}
 library(vertical)
 m <- data.frame(id = c("rubber", "tires", "shops", "tenders"),
