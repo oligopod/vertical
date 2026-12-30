@@ -1,13 +1,15 @@
-# Standalone worked example for the Section 232 article. Rates are statutory
+# Worked example for the Section 232 article. Rates are statutory
 # fractions of producer prices. Each ratio is new / observed, including duty
 # in buyer prices. No published results enter the equilibrium calculation.
 # USITC, Publication 5405, companion release, 232 model/232model_YEAR.nb,
-# sections 1-6. See extdata/section232-sources.txt for data definitions.
+# sections 1-6. See ?trade::section232Industries for data definitions.
 
 .section232_data <- function(year) {
-  path <- system.file("extdata", "section232-industries.csv",
-                      package = "vertical", mustWork = TRUE)
-  x <- utils::read.csv(path)
+  if (!requireNamespace("trade", quietly = TRUE) ||
+      package_version(getNamespaceVersion("trade")) < "0.9.1.9013") {
+    stop("Install trade 0.9.1.9013 or later for the Section 232 industry data.")
+  }
+  x <- trade::section232Industries
   x <- x[x$Year == year, ]
   stopifnot(nrow(x) == 33L, !anyDuplicated(x$industry), !anyNA(x))
 

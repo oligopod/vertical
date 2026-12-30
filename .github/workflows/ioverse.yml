@@ -35,4 +35,4 @@ jobs:
       extras: >-
         ${{ github.event.pull_request.number == 13
             && 'github::oligopod/antitrust@08e45b8789492c25aa32fdbbeaa2074e09ee7057, github::oligopod/coordination@d9c0b37418d6fbdf39c6554bbbb0a4e31b1ba8fc'
-            || '' }}
+            || 'any::trade' }}

@@ -1,3 +1,9 @@
+# vertical 0.3.1.9038
+
+- The Section 232 example now reads the 33 industries from
+  `trade::section232Industries`. Install trade 0.9.1.9013 or later to run
+  the example. The calculations and results are unchanged.
+
 # vertical 0.3.1.9037
 
 - Choose `supply = "moncom"` for flat CES or Logit final markets and for

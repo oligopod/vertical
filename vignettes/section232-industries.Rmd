@@ -11,7 +11,10 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
+has_data <- requireNamespace("trade", quietly = TRUE) &&
+  package_version(getNamespaceVersion("trade")) >= "0.9.1.9013"
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE,
+                      eval = has_data)
 ```
 
 A steel tariff makes imports more expensive. U.S. manufacturers can switch
@@ -27,6 +30,11 @@ fixed would force it to cut purchases even if it sold just as many cans.
 
 The U.S. International Trade Commission (USITC) reports each industry's
 purchases of domestic and imported steel and aluminum for 2018–21.
+Install `trade` 0.9.1.9013 or later to use
+[`trade::section232Industries`](https://oligopod.github.io/trade/reference/section232Industries.html).
+Each row gives one industry's purchases and sales in thousands of
+current dollars for one year.
+
 The worked example uses competitive supply for all six sources and
 solves for their prices together. The script is installed with
 `vertical`. Its competitive supply equations are specific to this
@@ -149,6 +157,4 @@ The [Commission's model release](https://www.usitc.gov/data/index.htm)
 contains the annual notebooks and their PDF versions. Sections 1–6 give
 the shipment values, elasticities and equilibrium equations. See
 [Appendix F, Tables F.9 and F.10](https://www.usitc.gov/publications/332/pub5405.pdf#page=300)
-for the separate tariff estimates and the
-[input definitions](https://github.com/oligopod/vertical/blob/main/inst/extdata/section232-sources.txt)
-for the correspondence with the original files.
+for the separate tariff estimates.

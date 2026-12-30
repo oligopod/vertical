@@ -1,6 +1,15 @@
 source(system.file("examples", "section232.R", package = "vertical",
                    mustWork = TRUE), local = TRUE)
 
+skip_if_not_installed("trade", minimum_version = "0.9.1.9013")
+
+test_that("both Section 232 models use the industry rows in notebook order", {
+  x <- trade::section232Industries
+  for (year in 2018:2021) {
+    expect_identical(.section232_data(year)$x, x[x$Year == year, ])
+  }
+})
+
 test_that("Section 232 reconstructs all four joint duty removals", {
   # USITC 232model_YEAR.nb, section 6, FindRoot output. Steel then aluminum
   # within each source. Prices at or above one have five decimal places.
