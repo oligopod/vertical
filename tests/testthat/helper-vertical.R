@@ -245,7 +245,17 @@ vertical_expect_fixture <- function(case, compare_flags = TRUE,
     vertical_expect_equal(hhi(fit, FALSE), expected$hhi$post,
                           info = paste(case, "post HHI"))
   }
-  vertical_expect_equal(CV(fit), expected$cv, info = paste(case, "CV"))
+  if (case == "second_score") {
+    # The old CV omitted baseline wholesale prices. Recover log score mass
+    # independently from the archived outside probabilities and winner rents.
+    s0 <- expected$shares$pre
+    s1 <- expected$shares$post
+    loss <- (log1p(-sum(s0)) - log1p(-sum(s1))) / fit@down@slopes$alpha +
+      sum(s1 * expected$margins$post$down) - sum(s0 * expected$margins$pre$down)
+    vertical_expect_equal(CV(fit), unname(fit@down@mktSize * loss), info = "auction CV")
+  } else {
+    vertical_expect_equal(CV(fit), expected$cv, info = paste(case, "CV"))
+  }
   vertical_expect_equal(calcPriceDelta(fit, levels = TRUE),
                         expected$price_delta,
                         info = paste(case, "price delta"))
@@ -254,6 +264,7 @@ vertical_expect_fixture <- function(case, compare_flags = TRUE,
     # Compare unaffected fields. Independent basket tests cover the new indices.
     legacy <- expected$market_summary
     keep <- !grepl("Price Change", names(legacy))
+    if (case == "second_score") keep <- keep & !grepl("Consumer Harm", names(legacy))
     vertical_expect_equal(actual_summary[keep], legacy[keep],
                           tolerance = summary_tolerance,
                           info = paste(case, "market summary"))

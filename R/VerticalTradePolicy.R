@@ -27,7 +27,8 @@ setClass("VerticalTradeFit", contains = "VerticalFit",
 #'   numeric vectors (scalars expand). Only zero tariffs and unconstrained
 #'   quotas are accepted; apply new policy through `simulate()`.
 #' @param counterfactual An antitrust `Counterfactual` containing supported
-#'   ownership, costs, tariff and quota changes.
+#'   ownership, costs, tariff and quota changes. Linked VerticalFit models
+#'   also accept named downstream quality changes alongside policy.
 #' @param ownerPost A `Counterfactual` for the simulation method.
 #' @param priceStart Optional list of finite `up` and `down` price vectors in
 #'   fitted product order. Only active prices being solved use these starts.

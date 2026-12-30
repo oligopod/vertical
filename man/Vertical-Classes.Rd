@@ -15,6 +15,9 @@
 \description{
 These classes contain the vertical-specific upstream/downstream state while
 reusing the structural demand and bargaining classes supplied by antitrust.
+A standalone Logit object has no supplier contracts. A bargaining object
+alone lacks the retailer demand and pricing equations. The linked class
+stores both tiers and their joint ownership matrices.
 }
 \details{
 The \code{VertBarg2ndLogitNests} class is outside \code{\link[=supportedModels]{supportedModels()}}.

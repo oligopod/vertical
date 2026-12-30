@@ -77,6 +77,7 @@ setMethod("hhi", "VertBargBertLogit", function(object, pre = TRUE,
 setMethod("CV", "VertBargBertLogit", function(object) {
   down <- object@down
   previous <- .vertical_active_subset(object, TRUE)
+  attr(down, "antitrust_subset_pre") <- previous
   down@slopes$meanval[!previous] <- -Inf
   down@pricePre[!previous] <- 0
   logitCV <- selectMethod("CV", class(down))
@@ -89,8 +90,10 @@ setMethod("CV", "VertBarg2ndLogit", function(object) {
   down <- object@down
   mktSize <- down@mktSize
   alpha <- down@slopes$alpha
-  meanvalPre <- down@slopes$meanval
-  priceDelta <- calcPriceDelta(object, levels = TRUE)
+  # Score both endpoints at the wholesale prices used for allocation.
+  # The promoted pre-state already includes the preceding cost adjustment.
+  meanvalPre <- .vertical_auction_down(object, TRUE)@slopes$meanval +
+    alpha * (object@up@pricePre - down@priceOutside)
   marginsPre <- calcMargins(object, pre = TRUE, level = TRUE)
   marginsPost <- calcMargins(object, pre = FALSE, level = TRUE)
   sharesPre <- calcShares(object, pre = TRUE, revenue = FALSE)
@@ -106,7 +109,8 @@ setMethod("CV", "VertBarg2ndLogit", function(object) {
     outVal <- 0
     mcDeltaOut <- down@mcDelta[idx]
   }
-  meanvalPost <- meanvalPre + alpha * (priceDelta$up + down@mcDelta - mcDeltaOut)
+  meanvalPost <- down@slopes$meanval + alpha * (object@up@pricePost -
+    down@priceOutside + down@mcDelta - mcDeltaOut)
   previous <- .vertical_active_subset(object, TRUE)
   VPre <- sum(exp(meanvalPre[previous]), na.rm = TRUE) + outVal
   VPost <- sum(exp(meanvalPost[subset]), na.rm = TRUE) + outVal

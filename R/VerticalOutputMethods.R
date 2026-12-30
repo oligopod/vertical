@@ -3,6 +3,7 @@
 # Demand-only view of a promoted pre-market; local copies retain the fitted
 # utility index and use existing antitrust derivatives on survivor products.
 .vertical_reduced_down <- function(down, active) {
+  down <- .vertical_demand_down(down, TRUE)
   n <- length(active)
   normalizer <- down@normIndex
   for (field in methods::slotNames(down)) {
@@ -95,7 +96,7 @@ setMethod("calcQuantities", "VertBargBertLogit", function(object, pre = TRUE, ma
 #' @rdname vertical-methods
 #' @export
 setMethod("calcShares", "VertBargBertLogit", function(object, pre = TRUE, revenue = FALSE) {
-  down <- object@down
+  down <- .vertical_demand_down(object@down, pre)
   active <- .vertical_active_subset(object, pre)
   if (pre && any(!active)) {
     down@slopes$meanval[!active] <- -Inf
