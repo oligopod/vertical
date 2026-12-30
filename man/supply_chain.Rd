@@ -16,10 +16,25 @@
 \alias{show,SupplyChainResult-method}
 \title{Simultaneous pricing and sourcing across a network of markets}
 \description{
-Build a directed network of markets, solve a baseline from
-supplied primitives and simulate changes to ownership, input access,
-costs and tariffs. An edge is an economic sourcing alternative for one
-buyer product. Firms choose prices or quantities simultaneously.
+How would losing a supplier affect the price of a finished product?
+Each edge represents a way for a buyer to obtain an input. Firms choose
+prices or quantities simultaneously.
+
+\tabular{ll}{
+  \strong{Task} \tab \strong{Function} \cr
+  Define markets, products and supply links \tab \code{supply_chain()} \cr
+  Calculate flows at the supplied prices \tab \code{chain_flows()} \cr
+  Solve for prices with known costs \tab \code{specify_model()} \cr
+  Recover costs from observed prices and other inputs \tab \code{calibrate_model()} \cr
+  Add or remove a supplier link \tab \code{chain_change()} \cr
+  Change ownership, costs or tariffs \tab \code{counterfactual()} \cr
+  Solve the proposed scenario \tab \code{simulate()} \cr
+  Inspect prices, shipments and profits \tab \code{chain_state()}
+}
+
+For example, use \code{chain_change(disconnect = "c")} to remove
+contract \code{c}. Pass that change to \code{simulate()} with the fitted
+network, then compare \code{chain_state()} before and after the loss.
 }
 \usage{
 supply_chain(markets, products, categories = data.frame(), edges = data.frame(),

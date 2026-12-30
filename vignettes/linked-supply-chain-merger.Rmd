@@ -15,29 +15,29 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-A retailer buys a rival. Could retail prices fall if the deal also
-included both suppliers? Common ownership of competing products gives
-the retailer an incentive to raise prices. Integrating with suppliers
-can eliminate wholesale markups and push prices down.
+A retailer buys a rival. How would the price of **product one** change if
+the deal also included both suppliers? Compare each outcome with the
+same premerger price in this four-product market.
 
-We start with a retail merger in `antitrust`, then let suppliers and
-retailers negotiate wholesale prices in `vertical`. Comparing alternative
-deals against the same four-product market shows when the savings from
-integration outweigh the loss of retail competition.
+- **Retailers only.** The two retailers merge and renegotiate with their
+  independent suppliers. The price rises **6.20%** because the merged
+  retailer keeps sales that switch to product two.
+- **Retailers and suppliers.** One firm owns both retailers and both
+  suppliers. The price falls **11.83%**. The firm no longer pays an
+  independent supplier's markup on either product. Here that saving
+  outweighs the loss of retail competition.
 
-If each retailer has a dedicated supplier, the two price vectors below
-identify the pairs by position. To let a retailer buy from a second
-supplier, [build the same market as a graph](#second-supplier). For a
-hypothetical network without observed margins, start with
-[a simulated supply chain](getting-started.html).
+[Compare the ownership scenarios](#change-ownership-holding-the-fitted-market-fixed)
+or [see when integration raises prices](#when-does-the-hybrid-merger-raise-prices).
 
 ## From retail prices to a linked market
 
-Each physical product passes from a supplier to its retailer. The input margin
-at each tier is that tier's operating profit per unit divided by **its own
-price**. The retailer margin is after paying the wholesale price. A wholesale
-price is a transfer within the chain, not an additional physical production cost.
-Enter a missing margin as `NA` where permitted; zero asserts zero markup.
+Each retailer buys from a dedicated supplier. The wholesale and retail
+prices at the same position in the two vectors refer to the same product.
+Each firm's margin equals operating profit per unit divided by **its own
+price**. The retailer earns its margin after paying the supplier. A wholesale
+price transfers money between firms in the chain. Enter a missing margin
+as `NA` where permitted. Zero means the firm earns no markup.
 
 With flat Logit demand and Bertrand pricing, an independent single-product retailer's
 dollar markup is $-1/[\alpha(1-s_i)]$. Setting the price coefficient to
@@ -62,13 +62,14 @@ retail_fit <- antitrust::calibrate(
 )
 purchase <- antitrust::counterfactual(ownership = c(two = "D1"))
 fixed <- antitrust::simulate(retail_fit, purchase)
-round(100 * antitrust::calcPriceDelta(fixed), 2)
+round(setNames(100 * antitrust::calcPriceDelta(fixed), labels), 2)
 ```
 
-The first price rises about 6.7%. The retailer's marginal cost includes
-the wholesale payment. Holding that cost fixed rules out renegotiation.
-To let the payment respond, split the same cost into the wholesale price
-and the retailer's distribution cost.
+With wholesale prices fixed, the price of product one rises 6.74%. This
+first calculation in `antitrust` treats the wholesale payment as part of
+the retailer's marginal cost. In `vertical`, the parties can renegotiate
+that payment. We split the same cost into the wholesale price and the
+retailer's distribution cost.
 
 ```{r linked-fit}
 fit <- vertical::calibrate(
@@ -119,15 +120,15 @@ $b=0.5$, even though percentage margins differ. The default
 
 ## Change ownership, holding the fitted market fixed
 
-Holding demand, physical costs, and the bargaining weight fixed, we now
-compare four ownership changes against the same calibrated market: a
-horizontal **retailer** merger, a horizontal **supplier** merger, pure
-**vertical integration** (each supplier acquires its own retailer while the
-two chains stay independent), and a **hybrid** merger combining both
-consolidation and integration.
+Each row compares a deal with the original four independent chains.
+Demand, physical costs and the bargaining weight stay fixed. In the
+**retailer** and **supplier** mergers, only the two firms at the named
+tier combine. Under **integration**, each of the first two suppliers buys
+its own retailer and the chains stay independent. The **hybrid** deal
+combines both retailers and both suppliers under one owner.
 
 In `vertical::counterfactual()`, supply `ownership = list(up = ..., down = ...)`
-with product labels to change specific assets; assigning the same owner ID
+with product labels to change specific assets. Assigning the same owner ID
 in both tiers integrates that link. Use `calcPriceDelta(result)$down` for
 product-level retail changes or `market = TRUE` for a market price index.
 
@@ -161,8 +162,9 @@ knitr::kable(100 * prices, digits = 2, caption = "Retail price changes (%)")
   Removing double marginalization lowers the first two prices by about
   26% and 23%. The rivals also cut prices as they lose sales.
 * **Hybrid.** Consolidation offsets part of these reductions. Prices still
-  fall by about 12% and 14%. Adding the separate percentage changes would
-  ignore how firms respond to one another's new prices.
+  fall by 11.83% for product one and about 14% for product two. Adding
+  the separate percentage changes would ignore how firms respond to one
+  another's new prices.
 
 For integrated products, the model sets the upstream operating margin to zero.
 Wholesale transfers equal production costs here, and the combined owner earns
@@ -211,33 +213,6 @@ At $b=0.85$, the retail index rises 0.95%. Suppliers earned smaller markups
 before the deal, leaving less double marginalization to eliminate. The loss of
 horizontal competition now dominates.
 
-## Two concentration comparisons
-
-Because integration lowers retail prices and shifts market shares toward
-the merged products, post-merger HHI reflects both ownership consolidation
-and share reallocation. Compare `hhi()` before and after the merger with
-the fixed-share HHI change in `summary()`.
-
-```{r concentration}
-before <- vertical::hhi(result, TRUE)
-after <- vertical::hhi(result, FALSE)
-knitr::kable(cbind(before, after, change = after - before), digits = 1)
-```
-
-Both tiers combine the same two products. Holding premerger inside quantity
-shares fixed, the ownership change adds $2(15/65)(20/65)\times 10,000$, or
-1,420 HHI points. With fixed revenue shares, the default in `summary()`, the
-increase is 1,467 points.
-
-The `hhi()` table uses quantity shares at each equilibrium. As buyers switch
-toward the integrated products, the increase grows from 1,420 to 2,299 points.
-To see the fixed-share quantity comparison in the market summary, use
-`revenue = FALSE`.
-
-```{r fixed-shares}
-vertical::summary(result, market = TRUE, revenue = FALSE)
-```
-
 ## Check the result
 
 Verify both that the solved wholesale and retail prices satisfy the
@@ -259,9 +234,45 @@ stopifnot(max(abs(gap)) < 1e-6)
 `vertical::calcDiagnostics(fit)` compares fitted and observed inputs.
 The checks above evaluate bargaining and retail pricing equations at
 stored prices and confirm numerical stability from a 5% higher initial
-guess; they cannot establish uniqueness or a global optimum. The model
+guess. They cannot establish uniqueness or a global optimum. The model
 selects its solver, and requests for another `solver` or `isMax = TRUE`
 fail explicitly.
+
+## Explore other questions
+
+- [How much of the concentration increase comes from buyers switching products?](#two-concentration-comparisons)
+- [What if the merging products are closer substitutes?](#how-much-does-substitution-within-a-nest-matter)
+- [What happens if the first retailer adds another supplier?](#second-supplier)
+
+For a hypothetical network without observed margins, start with
+[a simulated supply chain](getting-started.html).
+
+## Two concentration comparisons
+
+In the hybrid deal, buyers switch to the integrated products as their
+prices fall. The Herfindahl–Hirschman Index (HHI) reflects both the
+ownership change and the shift in market shares. Compare `hhi()` before and after the merger with
+the fixed-share HHI change in `summary()`.
+
+```{r concentration}
+before <- vertical::hhi(result, TRUE)
+after <- vertical::hhi(result, FALSE)
+knitr::kable(cbind(before, after, change = after - before), digits = 1)
+```
+
+Both tiers combine the same two products. Holding premerger inside quantity
+shares fixed, the ownership change adds $2(15/65)(20/65)\times 10,000$, or
+1,420 HHI points. With fixed revenue shares, the default in `summary()`, the
+increase is 1,467 points.
+
+The `hhi()` table uses quantity shares at each equilibrium. As buyers switch
+toward the integrated products, the increase grows from 1,420 to 2,299 points.
+To see the fixed-share quantity comparison in the market summary, use
+`revenue = FALSE`.
+
+```{r fixed-shares}
+vertical::summary(result, market = TRUE, revenue = FALSE)
+```
 
 ## How much does substitution within a nest matter?
 
