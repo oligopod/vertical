@@ -1,3 +1,20 @@
+# Check every returned auction solution, including intermediate path steps,
+# against the independent supplier and retailer residuals in helper-vertical.R.
+linked_quality_solve <- function(fit, scenario, kind) {
+  if (kind != "second_score") return(simulate(fit, scenario))
+  x <- withCallingHandlers(simulate(fit, scenario), warning = function(w) {
+    if (identical(conditionMessage(w),
+        "'calcPrices' may not have fully converged. 'nleqslv' termcd: 2"))
+      invokeRestart("muffleWarning")
+  })
+  states <- if (methods::is(x, "CounterfactualPath")) x@results else list(x)
+  for (state in states) {
+    residual <- fixture_costs(vertical_second_score_residual(state))
+    expect_lt(max(abs(residual)), 1e-7)
+  }
+  x
+}
+
 test_that("all linked games preserve pre-demand and compound quality", {
   expect_true(all(supportedModels()$quality))
   for (kind in c("flat_vertical", "nested_bertrand", "second_score")) {
@@ -5,10 +22,11 @@ test_that("all linked games preserve pre-demand and compound quality", {
     d <- fit@model@down
     shock <- function(q) stats::setNames(q, d@labels[1])
     first <- counterfactual(quality = shock(.05))
-    y <- simulate(fit, first)
+    y <- linked_quality_solve(fit, first, kind)
     expect_equal(calcShares(y, TRUE), calcShares(fit@model, TRUE))
-    expect_equal(calcMC(y, TRUE), calcMC(fit@model, TRUE))
-    expect_equal(calcMC(y, FALSE), calcMC(fit@model, TRUE), tolerance = 1e-6)
+    baseline_cost <- fixture_costs(calcMC(fit@model, TRUE))
+    expect_equal(fixture_costs(calcMC(y, TRUE)), baseline_cost)
+    expect_equal(fixture_costs(calcMC(y, FALSE)), baseline_cost, tolerance = 1e-6)
     scale <- if (kind == "nested_bertrand")
       d@slopes$sigma[as.character(d@nests[1])] else 1
     expected <- d@slopes$meanval
@@ -25,13 +43,13 @@ test_that("all linked games preserve pre-demand and compound quality", {
         sum(s0 * calcMargins(y, TRUE, level = TRUE)$down)
     }
     expect_equal(as.numeric(CV(y)), as.numeric(d@mktSize * loss), tolerance = 1e-6)
-    path <- simulate(fit, add_step(first, quality = shock(.02)))
+    path <- linked_quality_solve(fit, add_step(first, quality = shock(.02)), kind)
     z <- final_result(path)
-    both <- simulate(fit, counterfactual(quality = shock(1.05 * 1.02 - 1)))
+    both <- linked_quality_solve(fit, counterfactual(quality = shock(1.05 * 1.02 - 1)), kind)
     expect_equal(calcShares(z, TRUE), s1, tolerance = 1e-6)
     expect_equal(calcShares(z, FALSE), calcShares(both, FALSE), tolerance = 1e-6)
     expect_equal(CV(y) + CV(z), CV(both), tolerance = 1e-6)
-    last <- final_result(simulate(path, counterfactual()))
+    last <- final_result(linked_quality_solve(path, counterfactual(), kind))
     expect_equal(calcShares(last, TRUE), calcShares(last, FALSE), tolerance = 1e-6)
     expect_lt(abs(CV(last)), 1e-5)
     expect_true(all(is.finite(last@down@pricePost)))
