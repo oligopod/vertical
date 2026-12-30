@@ -114,7 +114,11 @@ setMethod("CV", "VertBarg2ndLogit", function(object) {
   previous <- .vertical_active_subset(object, TRUE)
   VPre <- sum(exp(meanvalPre[previous]), na.rm = TRUE) + outVal
   VPost <- sum(exp(meanvalPost[subset]), na.rm = TRUE) + outVal
-  result <- result + log(VPost / VPre) / alpha
+  # Normalizing all scores leaves allocations unchanged. Restore the
+  # movement in the reference before expressing buyer loss in currency.
+  previous_reference <- attr(object, "vertical_auction_reference", exact = TRUE)
+  if (is.null(previous_reference)) previous_reference <- 0
+  result <- result + log(VPost / VPre) / alpha + (mcDeltaOut - previous_reference)
   if (!is.na(mktSize)) result <- mktSize * result
   result
 })

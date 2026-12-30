@@ -142,6 +142,7 @@
     # the outside option only in the post state. Preserve it for pre readers.
     d <- model@down
     reference <- if (is.na(d@normIndex)) d@priceOutside else d@mcDelta[d@normIndex]
+    attr(model, "vertical_auction_reference") <- reference
     attr(model, "vertical_auction_shift") <- d@slopes$alpha * (d@mcDelta - reference)
   }
   model@up@ownerPre <- model@up@ownerPost

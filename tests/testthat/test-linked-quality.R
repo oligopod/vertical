@@ -21,7 +21,7 @@ test_that("all linked games preserve pre-demand and compound quality", {
     s1 <- calcShares(y, FALSE)
     loss <- (log1p(-sum(s0)) - log1p(-sum(s1))) / d@slopes$alpha
     if (kind == "second_score") {
-      loss <- loss + sum(s1 * calcMargins(y, FALSE, level = TRUE)$down) -
+      loss <- loss + d@priceOutside + sum(s1 * calcMargins(y, FALSE, level = TRUE)$down) -
         sum(s0 * calcMargins(y, TRUE, level = TRUE)$down)
     }
     expect_equal(as.numeric(CV(y)), as.numeric(d@mktSize * loss), tolerance = 1e-6)
@@ -51,4 +51,17 @@ test_that("quality cannot restore removed links and uses the original policy anc
   b <- simulate(as_vertical_trade_fit(fit), counterfactual(quality = quality))
   expect_equal(calcShares(b, FALSE), calcShares(a, FALSE), tolerance = 1e-6)
   expect_equal(CV(b), CV(a), tolerance = 1e-6)
+})
+
+test_that("a common processing cost changes buyer loss even with a fixed numeraire", {
+  # Hold wholesale offers fixed and normalize to the first bidder. The
+  # shift cancels in every winning probability and conditional rent.
+  m <- vertical_calibrate("second_score")@model
+  m@down@normIndex <- 1
+  m@down@shareInside <- 1
+  before <- CV(m)
+  s <- calcShares(m, FALSE)
+  m@down@mcDelta <- m@down@mcDelta + 1
+  expect_equal(calcShares(m, FALSE), s, tolerance = 1e-8)
+  expect_equal(as.numeric(CV(m) - before), as.numeric(m@down@mktSize), tolerance = 1e-7)
 })

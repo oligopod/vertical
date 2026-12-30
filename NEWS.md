@@ -3,7 +3,7 @@
 - Change downstream quality by label in linked flat and nested Bertrand
   models and second-score auctions. Changes compound across steps.
 - Auction buyer losses now use wholesale prices at both endpoints and
-  retain prior cost shocks on resumed paths. This can change reported
+  restore changes in the cost reference. This can change reported
   consumer harm for existing second-score scenarios.
 
 # vertical 0.3.1.9038
