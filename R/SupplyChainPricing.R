@@ -106,6 +106,38 @@
        product_map = product_map, edge_map = edge_map)
 }
 
+# A moncom seller takes the demand index and buyer activity as given.
+# At quote w and delivered price d = gross*w + duty, its perceived
+# -d log(q)/dw is alpha*gross for Logit or alpha/(w + duty/gross)
+# for CES. Control indices, not owner groups, identify these equations.
+.sc_moncom <- function(chain, layout, gross) {
+  m <- chain$markets
+  if (!any(m$supply %in% "moncom")) return(NULL)
+  p <- chain$products
+  e <- chain$edges
+  a <- chain$categories
+  market <- match(p$market, m$id)
+  mono <- m$supply[market] %in% "moncom"
+  i <- which(mono[layout$retail])
+  j <- layout$retail[i]
+  b <- market[j]
+  result <- data.frame(control = i, product = j, ces = m$demand[b] == "ces",
+                       slope = m$alpha[b], shift = numeric(length(i)))
+  # Only input-only markets use the market selector for posted offers.
+  k <- layout$used
+  seller <- layout$input[k]
+  k <- k[mono[seller] & is.na(m$size[market[seller]]) & e$conduct[k] == "posted"]
+  if (!length(k)) return(result)
+  g <- .sc_group_index(a, e, p$id)[k]
+  ces <- a$model[g] == "ces"
+  terms <- unique(data.frame(control = layout$index[k], product = layout$input[k],
+    ces = ces, slope = a$elasticity[g] * ifelse(ces, 1, gross[k]),
+    shift = ifelse(ces, e$duty[k] / gross[k], 0)))
+  if (anyDuplicated(terms$control))
+    stop("Shared moncom quotes require identical perceived demand slopes. Use separate controls.")
+  rbind(result, terms)
+}
+
 # Assemble the active game once. The graph order is for physical accounting,
 # never for sequencing strategic decisions.
 # Along a ray increasing all controls of a captive group, its buyer must
@@ -236,11 +268,13 @@
   upstream <- layout$upstream
   z0 <- stats::setNames(c(p$price[retail], e$price[c(first, negotiated)]), ids)
   gross <- 1 / (1 - e$tariff)
+  atom <- if (!conditional) .sc_moncom(chain, layout, gross)
+  atom_controls <- atom$control
   # A monopolist can raise every price equally without losing any volume.
   # Disagreement holds surviving prices fixed, so this screen applies only
   # when solving or inverting the pricing equations.
   if (screen) {
-    for (market in m$id[!is.na(m$size) & !m$outside]) {
+    for (market in m$id[!is.na(m$size) & !m$outside & !m$supply %in% "moncom"]) {
       rows <- by_market[[market]]
       controllers <- if (all(rows %in% retail))
         layout$decisions$control[match(rows, retail)] else p$owner[rows]
@@ -268,7 +302,8 @@
     k <- rows[[i]]
     # A cost-based auction bid can lose volume when its input cost rises.
     # A simultaneous Bertrand price stays fixed in the same deviation.
-    if (screen && !j %in% auction && all(e$conduct[k] == "posted")) {
+    if (screen && !j %in% auction && all(e$conduct[k] == "posted") &&
+        !any(index[k] %in% atom_controls)) {
       suppliers <- input[k]
       firms <- p$owner[suppliers]
       if (length(unique(firms)) == 1L && .sc_captive_volume(chain, layout, j, k))
@@ -450,11 +485,25 @@
     gradient <- stats::setNames(volume + seller, ids)
     gradient[quantity] <- seller[quantity]
     volume[quantity] <- 1
+    if (length(atom_controls)) {
+      # Keep actual demand derivatives for accounting and other players.
+      # Only the atomistic seller's own optimality condition changes.
+      w0 <- z[atom_controls]
+      slope <- atom$slope / ifelse(atom$ces, w0 + atom$shift, 1)
+      atom_residual <- 1 - (w0 - unit[atom$product]) * slope
+      gradient[atom_controls] <- volume[atom_controls] * atom_residual
+    }
     state <- list(quantities = q, flows = x, final = y, product_profits = profit,
          profits = profits,
          surplus = surplus, delivered = stats::setNames(d[used], e$id[used]),
          duties = (d - w) * x, prices = z, gradient = gradient,
          residual = gradient / volume)
+    if (length(atom_controls)) {
+      # Demand may underflow at a trial price. The markup equation still
+      # has a finite residual without dividing by that trial quantity.
+      state$residual[atom_controls] <- atom_residual
+      if (full) state$perceived_slope <- slope
+    }
     if (!is.null(blocks)) {
       state$productivity <- cleared$diagnostics
       if (responses) {
@@ -574,7 +623,7 @@
   reduced <- if (!is.null(blocks) && certify && !length(auction))
     function(fit) .sc_reduced_trials(chain, layout, groups, fit, source_plan)
   list(layout = layout, evaluate = evaluate, account = account, local_trials = local_trials,
-       quantity = quantity, quantity_markets = by_market[quantity_markets],
+       atom = atom, quantity = quantity, quantity_markets = by_market[quantity_markets],
        products = p, markets = m,
        reduced_trials = reduced, source_plan = source_plan, delivered_row = delivered_row,
        start = z0, owner = owner, decisions = layout$decisions, groups = groups,
@@ -656,7 +705,8 @@ chain_flows <- function(spec) {
       list(k = k, p = p, m = m)
     })
   }
-  unilateral <- setdiff(seq_along(z), game$bilateral)
+  # Finite-owner deviations do not apply to index-taking controls.
+  unilateral <- setdiff(seq_along(z), c(game$bilateral, game$atom$control))
   portfolios <- split(unilateral, game$decisions$control[unilateral])
   joint <- length(game$decisions$members) > 0L
   probes <- if (length(qty) || joint) function(i) NULL else game$local_trials(fit)

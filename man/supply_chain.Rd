@@ -67,19 +67,22 @@ between-nest substitution elasticity (\code{gamma} in antitrust, greater
 than one). Use NA for both in input-only markets. Logical
 \code{outside} defaults to TRUE. With FALSE, final customers choose among
 available products only. At least one must survive disagreement and the
-pricing equilibrium requires at least two owners in that market.
+pricing equilibrium requires at least two owners in that market except under \code{"moncom"}.
 Set \code{demand} to \code{"logit"} (default), \code{"logit_nests"},
 \code{"ces"} or \code{"ces_nests"}. Both CES families require supplied
-demand parameters and simultaneous Bertrand pricing.
+demand parameters. Flat CES supports Bertrand and monopolistic
+competition (\code{"moncom"}). Nested CES requires Bertrand pricing.
 Set \code{supply} to \code{"bertrand"} (default), \code{"cournot"}
 (requires an outside good and supplied demand), or \code{"auction2nd"}
-(flat Logit only). Input-only markets have derived demand. Leave their
+(flat Logit only). For flat Logit or CES, \code{"moncom"} gives
+monopolistic competition. Input-only markets have derived demand. Leave their
 selectors missing for mixed contracts or set \code{supply} to
-\code{"bertrand"} for posted offers or \code{"bargain"} for negotiation.
-Internal valuations and outside quotes can coexist with either rule.}
+\code{"bertrand"} or \code{"moncom"} for posted offers or \code{"bargain"}
+for negotiation. Internal valuations and outside quotes can coexist with
+these rules.}
 \item{models}{Optional list of model selections named by market ID.
 Use \code{antitrust::model_spec()} for compatible final-market rules
-or \code{"bargain"} for an input market. Selections must agree with
+or \code{"bargain"} or \code{"moncom"} for an input market. Selections must agree with
 any explicit fields in \code{markets}. Set the fields directly for
 nested Cournot. See the market models section for joint pricing.}
 \item{ownerPre}{Optional vector of firm IDs, one per product across all
@@ -90,7 +93,7 @@ an owner column both sources must agree.}
 \code{owner} (optional with \code{ownerPre}), and physical unit \code{cost}.
 Use nonnegative costs except for signed auction costs or retained fitted costs.
 Set \code{delta} to the Logit mean utility intercept or the log of
-the positive CES weight (\code{log(meanval)}). Bertrand and Cournot products
+the positive CES weight (\code{log(meanval)}). Bertrand, moncom and Cournot products
 also require a positive starting \code{price}. Auction payments are computed
 and may be omitted when supplying primitives. Use NA for both fields on
 input-only products. Nested products need a character \code{nest} and a
@@ -183,6 +186,15 @@ pass an observations table to \code{calibrate()} or
   price and weight. For a final-only market it enters both expenditure
   and unit shares. Compensating variation is initial expenditure times
   the proportional change in the price index.}
+  \item{Monopolistic competition}{Each product represents many small
+  sellers. A seller treats the price index and market activity as fixed.
+  For unit cost \eqn{c}, including purchased inputs, the optimal price is
+  \eqn{c + 1/\alpha} under flat Logit and \eqn{c\alpha/(\alpha-1)}
+  under flat CES. Use supplied demand parameters. Common ownership alone
+  leaves these markups unchanged. Changes to costs, internal transfer
+  prices and available suppliers can still change prices. The solver
+  checks each markup equation directly. Portfolio deviations apply only
+  to strategic decisions.}
   \item{Second-score auctions}{A bid equals physical cost plus the cost
   of the input bundle. Logit shares evaluated at bids are winning
   probabilities. With owner win probability \eqn{S}, expected markup
@@ -197,6 +209,15 @@ pass an observations table to \code{calibrate()} or
 
 Market selectors apply to final sales, including products sold both to
 consumers and as inputs. Use edge \code{conduct} for intermediate sales.
+
+For an input-only market with \code{supply = "moncom"}, a posted supplier
+takes the buyer's category index and output as fixed. Let \eqn{a} be the
+category's \code{elasticity}, \eqn{t} the buyer-price tariff fraction and
+\eqn{d} the per-unit duty. Net quotes are \eqn{c + (1-t)/a} under Logit
+and \eqn{(ac + (1-t)d)/(a-1)} under CES. A shared quote requires the
+same perceived demand slope as a function of price for every buyer.
+Use separate control IDs when the category or tax terms imply different
+slopes. A dual-use market's supply selector governs only final sales.
 
 For joint pricing use \code{coordination::coalition_spec("logit", c("x", "y"))}
 with all final product IDs of the participating owners in that market.

@@ -49,13 +49,15 @@ Set vertex attributes \code{size}, \code{alpha}, \code{outside},
 with dissimilarity 0.7. For \code{"ces"} or \code{"ces_nests"} the
 default expenditure is 1000 and the default elasticity is 3. Nested CES
 groups products by initial firm and uses a within-nest elasticity one
-above the market elasticity. A single-firm final market needs an outside good.
+above the market elasticity. A single-firm final market needs an outside
+good unless its products represent atomistic sellers under \code{"moncom"}.
 
 Each incoming market contributes a required CES category. Every buyer
 product has access to every supplier product on that arc. Elasticity
 is 5 and requirements sum to 0.3 across input categories. Suppliers
 post one quote per product across customers. A sole upstream firm's
-external quotes are fixed to avoid captive posted demand. Select
+external quotes are fixed to avoid captive posted demand, except that
+\code{"moncom"} generates posted quotes at the CES markup. Select
 \code{supply = "bargain"} on an input vertex for bilateral negotiations
 with buyer weight 0.5. Common ownership generates an internal valuation
 at the starting unit cost. Use \code{supply_chain()} for custom contracts,

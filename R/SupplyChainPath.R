@@ -45,9 +45,20 @@ calibrate_model.SupplyChainDAG <- function(spec, observations = NULL, ...,
   trial <- game$evaluate()
   exposure <- t(trial$dq[idx, , drop = FALSE]) *
     .sc_exposure(game$decisions, p$owner[idx])
+  # Atomistic pricing depends on the seller's own unit cost only.
+  # The control's actual network dq is still used by strategic owners.
+  rhs <- trial$gradient
+  if (length(game$atom$control)) {
+    rows <- game$atom$control
+    rhs[rows] <- trial$residual[rows]
+    exposure[rows, ] <- 0
+    pos <- match(game$atom$product, idx)
+    keep <- !is.na(pos)
+    exposure[cbind(rows[keep], pos[keep])] <- -trial$perceived_slope[keep]
+  }
   if (nrow(exposure) < ncol(exposure) || qr(exposure)$rank < ncol(exposure))
     stop("Unidentified costs for requested products")
-  correction <- qr.solve(exposure, trial$gradient)
+  correction <- qr.solve(exposure, rhs)
   chain$products$cost[idx] <- p$cost[idx] + correction
   if (any(chain$products$cost < -1e-9)) stop("Negative implied physical cost")
   chain$products$cost <- pmax(0, chain$products$cost)

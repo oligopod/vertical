@@ -158,16 +158,21 @@
 # unspecified when contracts in the same market use different mechanisms.
 .sc_market_models <- function(m, p, retail, estimate) {
   final <- !is.na(m$size)
-  if (any(!final & (!is.na(m$demand) | (!is.na(m$supply) & !m$supply %in% c("bertrand", "bargain")))))
-    stop("Only final markets specify consumer demand or auctions. Input markets use bertrand or bargain.")
+  if (any(!final & (!is.na(m$demand) | (!is.na(m$supply) & !m$supply %in% c("bertrand", "bargain", "moncom")))))
+    stop("Only final markets specify consumer demand or auctions. Input markets use bertrand, moncom or bargain.")
   if (any(!is.na(m$demand) & !m$demand %in% c("logit", "logit_nests", "ces", "ces_nests")))
     stop("Unsupported market demand")
-  if (any(final & !is.na(m$supply) & !m$supply %in% c("bertrand", "auction2nd", "cournot")))
+  if (any(final & !is.na(m$supply) & !m$supply %in% c("bertrand", "auction2nd", "cournot", "moncom")))
     stop("Unsupported market supply")
+  atom <- m$supply %in% "moncom"
+  if (any(atom) && estimate)
+    stop("moncom requires supplied demand parameters")
+  if (any(atom & m$demand %in% c("logit_nests", "ces_nests")))
+    stop("moncom requires flat Logit or CES demand")
   ces <- m$demand %in% c("ces", "ces_nests")
   if (any(ces)) {
-    if (estimate || any(ces & !is.na(m$supply) & m$supply != "bertrand"))
-      stop("CES final demand requires Bertrand pricing and supplied primitives")
+    if (estimate || any(ces & !is.na(m$supply) & !m$supply %in% c("bertrand", "moncom")))
+      stop("CES final demand requires Bertrand or flat moncom pricing and supplied primitives")
     if (anyNA(m$alpha[ces]) || any(m$alpha[ces] <= 1))
       stop("CES requires alpha (gamma) greater than one")
   }
@@ -273,7 +278,8 @@ supply_chain <- function(markets, products, categories = data.frame(),
   if (!is.null(models)) {
     markets <- .sc_select_models(markets, models)
     custom <- !vapply(models, function(x)
-      identical(x, "bargain") || identical(class(x)[1L], "antitrust_model_spec"), logical(1))
+      identical(x, "bargain") || identical(x, "moncom") ||
+        identical(class(x)[1L], "antitrust_model_spec"), logical(1))
     if (any(custom)) extensions <- models[custom]
   }
   graph <- .sc_graph_build(markets, products, categories, edges, estimate = estimate,
@@ -316,7 +322,7 @@ supply_chain <- function(markets, products, categories = data.frame(),
   if (any(!retail & !is.na(p$price)))
     stop("A product price requires final demand")
   if (any(retail & !auction & (is.na(p$price) | p$price <= 0)))
-    stop("Bertrand final products require positive price")
+    stop("Bertrand and moncom final products require positive price")
   final <- !is.na(m$size)
   if ((!estimate && (any(final != !is.na(m$alpha)) || any(m$alpha[final] <= 0))) ||
       any(m$size[final] <= 0) ||
@@ -533,9 +539,14 @@ supply_chain <- function(markets, products, categories = data.frame(),
   for (id in ids) {
     i <- match(id, m$id)
     spec <- models[[id]]
-    if (identical(spec, "bargain") && is.na(m$size[i])) {
+    if ((identical(spec, "bargain") || identical(spec, "moncom")) && is.na(m$size[i])) {
       demand <- NA_character_
-      supply <- "bargain"
+      supply <- spec
+    } else if (!is.na(m$size[i]) && inherits(spec, "antitrust_model_spec") &&
+               identical(spec$conduct, "moncom") && spec$demand %in% c("ces", "logit") &&
+               identical(spec, antitrust::model_spec(spec$demand, "moncom"))) {
+      demand <- spec$demand
+      supply <- "moncom"
     } else {
       if (is.na(m$size[i])) stop("Unsupported network model for input market ", id)
       module <- .sc_provider(spec)

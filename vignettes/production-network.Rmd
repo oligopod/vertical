@@ -40,6 +40,10 @@ strategic prices fixed. Consumers and input buyers can still substitute.
 Set `demand` and `supply` on each market to change the model. The
 [mixed markets example](mixed-markets.html) combines nested Logit
 Bertrand and a second-score auction in one network.
+When each product represents many small sellers, set
+`supply = "moncom"` in a flat CES or Logit final market or an input-only
+market with posted quotes. Each seller treats the price index as fixed.
+[Compare the two tiers in the steel example](section232-industries.html).
 
 ## Five markets
 

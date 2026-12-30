@@ -76,6 +76,7 @@ price effect.
 ## Explore further
 
 - [Apply tariffs and quotas](vignettes/vertical-tariffs-quotas.Rmd) and [review policy equations](https://github.com/oligopod/vertical/blob/main/docs/vertical-trade-policy.md).
+- [Trace steel and aluminum tariffs through 33 industries](vignettes/section232-industries.Rmd).
 - [Build a first network](vignettes/getting-started.Rmd) or [change suppliers](vignettes/production-network.Rmd).
 - [Connect retail and procurement](vignettes/mixed-markets.Rmd) or [change product quality](vignettes/quality-mix.Rmd).
 
