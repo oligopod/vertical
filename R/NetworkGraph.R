@@ -87,6 +87,7 @@ print.SupplyChainDAG <- function(x, ...) {
   source <- p$market[match(x$edges$input, p$id)]
   for (i in which(is.na(m$size))) {
     conduct <- unique(x$edges$conduct[source == m$id[i]])
+    if (m$supply[i] %in% "moncom") conduct[conduct == "posted"] <- "moncom"
     supply[i] <- if (length(conduct)) paste(conduct, collapse = " + ") else "none"
   }
   if (isTRUE(x$estimate)) {

@@ -1,3 +1,11 @@
+# vertical 0.3.1.9037
+
+- Choose `supply = "moncom"` for flat CES or Logit final markets and for
+  posted quotes in input-only markets. Each seller takes the price index
+  as given. The same assumptions apply when recovering costs.
+- Reconstruct the effects of Section 232 tariffs in a worked example with
+  competitive metal suppliers and 33 downstream industries.
+
 # vertical 0.3.1.9036
 
 - Vertical simulations reject unknown solver options before solving, and

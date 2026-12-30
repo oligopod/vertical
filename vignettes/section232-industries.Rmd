@@ -1,0 +1,154 @@
+---
+title: "Why do steel tariffs raise domestic output?"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Why do steel tariffs raise domestic output?}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
+```
+
+A steel tariff makes imports more expensive. U.S. manufacturers can switch
+to domestic steel, buy less steel overall, or do both. How much business
+do domestic mills gain?
+
+Consider a manufacturer that needs steel to make a fixed number of cans.
+When steel gets expensive, it can spend more on steel. It cuts its steel
+use if higher costs lead it to sell fewer cans. Holding its steel budget
+fixed would force it to cut purchases even if it sold just as many cans.
+
+## Start with 33 industries
+
+The U.S. International Trade Commission (USITC) reports each industry's
+purchases of domestic and imported steel and aluminum for 2018–21.
+The worked example uses competitive supply for all six sources and
+solves for their prices together. The script is installed with
+`vertical`. Its competitive supply equations are specific to this
+example. We then use `supply_chain()` to see what changes under
+monopolistic competition.
+
+```{r load}
+source(system.file("examples", "section232.R", package = "vertical",
+                   mustWork = TRUE))
+```
+
+Each industry uses fixed proportions of steel, aluminum and other inputs
+per unit of output. Within each metal it can switch among domestic,
+covered and uncovered sources. Buyers of the finished good can switch
+between domestic and imported products. Total spending on that finished
+good stays fixed. Domestic producers price at unit cost. Final import
+prices and nonmetal input prices stay fixed. The quantity response
+describes domestic sales in the United States.
+
+## Cut the steel duty from 25% to 10%
+
+The observed market includes a 25% steel duty and a 10% aluminum duty.
+The arguments are statutory rates on producer prices. An omitted rate
+stays at its observed value. Each result row identifies a metal and a
+source. The price and quantity ratios divide the new level by the observed
+level. `spending` is the same ratio for total spending on the metal.
+`initial_share` is the source's share of initial spending on that metal.
+
+```{r cut}
+cut <- section232_network(year = 2018, steel = .10)
+steel <- subset(cut, metal == "Steel")
+changes <- 100 * (steel[c("seller", "buyer", "quantity")] - 1)
+knitr::kable(cbind(steel["source"], changes), digits = 2, row.names = FALSE,
+             col.names = c("Steel source", "Seller price (%)", "Buyer price (%)",
+                           "Quantity (%)"))
+```
+
+Domestic mills lower prices by 0.48% and sell 1.20% less steel.
+Covered imports rise 16.78%. This is a hypothetical cut. The Commission's
+published comparison asks what imposing the entire duty did.
+
+## What explains the USITC estimates?
+
+Remove one duty and hold the other at its observed rate. Invert the
+ratios to express the tariff's
+effect relative to the duty-free outcome. Keep the same industries,
+purchase weights and supply elasticities throughout.
+
+```{r output}
+production <- function(demand) {
+  s <- section232_network(steel = 0, demand = demand)
+  a <- section232_network(aluminum = 0, demand = demand)
+  domestic <- function(x, name) {
+    x$quantity[x$metal == name & x$source == "Domestic"]
+  }
+  100 * (1 / c(Steel = domestic(s, "Steel"),
+               Aluminum = domestic(a, "Aluminum")) - 1)
+}
+output <- rbind("Fixed metal spending" = production("fixed_spending"),
+                "Fixed downstream output" = production("fixed_output"),
+                "Downstream output adjusts" = production("linked"),
+                "USITC estimate" = c(2.17, 4.50))
+knitr::kable(output, digits = 2, col.names = c("Steel output (%)",
+                                             "Aluminum output (%)"))
+```
+
+With a fixed steel budget, domestic mills gain just 0.68%. Holding
+manufacturers' output fixed instead raises that gain to 2.71%.
+Manufacturers lose some sales to foreign competitors as their costs
+rise, bringing the gain down to 2.17%.
+
+Aluminum buyers can switch sources more easily. Even with fixed metal
+budgets, domestic producers capture about three quarters of the output
+gain in the full calculation, compared with about one third for steel.
+
+## What changes under monopolistic competition?
+
+Suppose each source and finished product represents many small sellers
+that charge a constant CES markup. The graph uses `supply = "moncom"`
+in both tiers. We match observed prices and purchases by subtracting
+each markup and the cost of purchased inputs from the baseline price
+to recover other unit costs. The Commission assumes competitive supply.
+This alternative keeps metal producers' marginal costs fixed.
+
+```{r moncom}
+library(vertical)
+fit <- section232_moncom(2018)
+before <- chain_state(fit)
+links <- before$chain$edges
+covered <- links$id[links$input == "steel_covered"]
+# Graph tariffs are fractions of the buyer price.
+rates <- setNames(rep(.10 / 1.10, length(covered)), covered)
+after <- chain_state(simulate(fit, counterfactual(tariff = rates)))
+ids <- c("steel_domestic", "steel_covered", "steel_uncovered")
+change <- 100 * (after$quantities[ids] / before$quantities[ids] - 1)
+knitr::kable(data.frame(Source = steel$source,
+                        Competitive = changes$quantity, Moncom = unname(change)),
+             digits = 2, row.names = FALSE,
+             col.names = c("Steel source", "USITC model (%)", "Moncom (%)"))
+```
+
+Cutting the duty to 10% now leaves the price received by covered
+suppliers unchanged. Buyers receive the entire cut. Covered imports rise
+19.10% and domestic production falls 1.48%. Both changes are larger than
+in the competitive model with upward-sloping supply. The comparison
+changes both pricing behavior and the response of costs to output.
+
+```{r validation, include=FALSE}
+stopifnot(max(abs(before$prices - 1)) < 1e-8,
+          max(abs(after$residual)) < 1e-7,
+          all(round(change, 2) == c(-1.48, 19.10, -1.60)))
+```
+
+[Compare with the simpler trade example](https://oligopod.github.io/trade/articles/section232-supply.html)
+and [check all four years](https://oligopod.github.io/ioverse/experiments/case-replication/section232.html).
+
+## Sources
+
+The [Commission's model release](https://www.usitc.gov/data/index.htm)
+contains the annual notebooks and their PDF versions. Sections 1–6 give
+the shipment values, elasticities and equilibrium equations. See
+[Appendix F, Tables F.9 and F.10](https://www.usitc.gov/publications/332/pub5405.pdf#page=300)
+for the separate tariff estimates and the
+[input definitions](https://github.com/oligopod/vertical/blob/main/inst/extdata/section232-sources.txt)
+for the correspondence with the original files.

@@ -94,7 +94,7 @@ fake_network <- function(markets = NULL, n_firms = 3L, n_products = 1L,
   if (nrow(m) == 1L && is.null(names(n_products)) && !is.list(n_products))
     n_products <- list(n_products)
   counts <- .fake_by_market(n_products, m$id, "n_products")
-  if (any(final & !m$outside & firms == 1L))
+  if (any(final & !m$outside & firms == 1L & !m$supply %in% "moncom"))
     stop("Single-firm final markets require an outside option")
   if (is.null(seed)) seed <- sample.int(2147483646L, 1L)
   seed <- .fake_counts(seed, "seed")
@@ -122,7 +122,8 @@ fake_network <- function(markets = NULL, n_firms = 3L, n_products = 1L,
         # expenditure share and the between-nest elasticity.
         gamma <- m$alpha[i]
         if (!is.finite(gamma) || gamma <= 1) stop("CES alpha must exceed one")
-        price <- unit[a] / (1 - 1 / (gamma - (gamma - 1) * firm_share))
+        perceived <- if (m$supply[i] %in% "moncom") gamma else gamma - (gamma - 1) * firm_share
+        price <- unit[a] / (1 - 1 / perceived)
         p$price[a] <- price
         p$delta[a] <- log(s / outside) + (gamma - 1) * log(price)
         if (m$demand[i] == "ces_nests") {
@@ -136,7 +137,8 @@ fake_network <- function(markets = NULL, n_firms = 3L, n_products = 1L,
       price <- unit[a]
       if (!m$supply[i] %in% "auction2nd") {
         # Each generated nest belongs entirely to one owner.
-        markup <- if (m$supply[i] %in% "cournot") 1 + firm_share / outside else 1 / (1 - firm_share)
+        markup <- if (m$supply[i] %in% "moncom") 1 else if (m$supply[i] %in% "cournot")
+          1 + firm_share / outside else 1 / (1 - firm_share)
         price <- price + markup / m$alpha[i]
         p$price[a] <- price
       }
@@ -152,8 +154,10 @@ fake_network <- function(markets = NULL, n_firms = 3L, n_products = 1L,
     # Equal CES expenditure shares across firms keep the initial markups
     # finite even when one firm offers many more products than the others.
     bargain <- m$supply[i] %in% "bargain"
-    conduct <- if (bargain) "bargain" else if (firms[i] == 1L) "outside" else "posted"
-    markup <- if (firms[i] == 1L) .2 else 1 / (elasticity * (1 - 1 / firms[i]))
+    atom <- m$supply[i] %in% "moncom"
+    conduct <- if (bargain) "bargain" else if (firms[i] == 1L && !atom) "outside" else "posted"
+    markup <- if (atom) 1 / elasticity else if (firms[i] == 1L) .2 else
+      1 / (elasticity * (1 - 1 / firms[i]))
     quote <- unit[a] / (1 - markup)
     weight <- within * quote^(elasticity - 1)
     weight <- weight / sum(weight)
