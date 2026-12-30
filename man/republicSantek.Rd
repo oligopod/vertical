@@ -6,7 +6,9 @@
 \title{Republic and Santek waste services in Chattanooga}
 \format{
 Nine rows. \code{disposal} and \code{collection} identify firms.
-WasteConn denotes Waste Connections. \code{volume} is thousands of tons.
+WasteConn denotes Waste Connections. WM-ADS denotes the combined Waste
+Management and Advanced Disposal Services. Regional denotes an unnamed
+regional collector. \code{volume} is thousands of tons.
 \code{disposalPrice}, \code{collectionPrice}, \code{disposalMargin} and
 \code{collectionMargin} are dollars per ton. Zero disposal margins denote
 internal supply. Missing collection margins are \code{NA}.
@@ -20,15 +22,16 @@ republicSantek
 \description{
 Republic acquired Santek, a rival in waste collection and disposal. A
 collector can use its own landfill or negotiate a fee to use another
-firm's facility. Each row pairs a collector with a disposal supplier.
+firm's facility. Can average disposal prices fall even as independent
+collectors pay more? Each row pairs a collector with a disposal supplier.
 }
 \details{
 The example simulates the merger of the collection and disposal
 businesses before any divestitures. It converts dollar margins to
 fractions and excludes internal transfers from bargaining. The data
-include only one collection margin. Each input share is a pair's volume
-divided by total volume across the nine observed collector-disposal pairs.
-This assigns all baseline volume to those pairs.
+provide one collection margin. Dividing each pair's volume by total volume
+assigns all baseline demand to the nine pairs. The volumes are inferred
+from market information in the paper.
 
 The model pools collectors' bargaining weights by disposal supplier
 (\code{constrain = "wholesaler"}). When Republic buys Santek, the fee
@@ -37,13 +40,15 @@ to rival collectors rise by about 89 percent and Waste Connections'
 external fees rise by 22 percent. Section 4.2 of the paper reports
 increases of 88 and 22 percent, respectively.
 
-Why does the average disposal price fall by 3.18 percent? The first
-comparison weights each route by its share of volume in that period.
-Both the transfer price and the mix of routes change. Holding premerger
-volumes fixed gives a 9.26 percent increase across all routes and a
-63.88 percent increase on routes that remain external. The data do
-not show how much volume was divested at each facility. See the
-\href{https://github.com/oligopod/ioverse/blob/main/experiments/case-replication/republic.md}{independent checks of weighting and divestitures}.
+Using each period's volumes, the average collection price rises 13.26
+percent and the average disposal price falls 3.18 percent. The paper
+reports a 12 percent increase and a 2.8 percent decrease, respectively.
+The disposal average reflects both the new internal transfer and shifts
+in volumes. Holding premerger volumes fixed gives a 9.26 percent increase
+across all routes and a 63.88 percent increase on routes that remain
+external. Holding postmerger volumes fixed gives a 5.76 percent increase
+across all routes. Facility-level divestiture volumes are unavailable.
+\href{https://github.com/oligopod/ioverse/blob/main/experiments/case-replication/republic.md}{Independent checks of weighting and divestitures}.
 
 On July 1, 2021, a federal court entered a final judgment requiring
 divestitures, including collection and disposal assets in the Chattanooga
@@ -68,9 +73,9 @@ average <- function(pre) {
   vapply(calcPrices(fit, pre = pre), stats::weighted.mean,
          numeric(1), w = weights)
 }
-# Upstream disposal and downstream collection, each with its own period's volumes.
-cbind(changePct = 100 * (average(FALSE) / average(TRUE) - 1),
-      paperPct = c(up = -2.8, down = 12))
+# Changes in average prices using each period's volumes, in percent.
+round(cbind(simulatedPct = 100 * (average(FALSE) / average(TRUE) - 1),
+            paperPct = c(up = -2.8, down = 12)), 2)
 
 # Disposal prices in dollars per ton. Separate internal transfers from rival fees.
 before <- calcPrices(fit, pre = TRUE)$up
@@ -78,14 +83,19 @@ after <- calcPrices(fit, pre = FALSE)$up
 external <- combine(d$disposal) != combine(d$collection)
 status <- ifelse(d$disposal == d$collection, "self-supply",
                  ifelse(external, "external", "newly internal"))
-data.frame(d[c("disposal", "collection")], status, before, after,
-           changePct = 100 * (after / before - 1), row.names = NULL)
+data.frame(d[c("disposal", "collection")], status,
+           before = round(before, 2), after = round(after, 2),
+           changePct = round(100 * (after / before - 1), 2), row.names = NULL)
 
-# Price indices hold the same volumes on both sides of the comparison.
+# Disposal price indices use fixed volumes in both periods.
+# allPre and allPost weight all routes by premerger and postmerger volumes.
+# externalPre uses premerger volumes for routes that stay external.
 tons <- d$volume[external]
-100 * c(allPre = calcPriceDelta(fit, market = TRUE, index = "laspeyres")$up,
-        allPost = calcPriceDelta(fit, market = TRUE, index = "paasche")$up,
-        externalPre = sum(tons * after[external]) / sum(tons * before[external]) - 1)
+round(100 * c(
+  allPre = calcPriceDelta(fit, market = TRUE, index = "laspeyres")$up,
+  allPost = calcPriceDelta(fit, market = TRUE, index = "paasche")$up,
+  externalPre = sum(tons * after[external]) / sum(tons * before[external]) - 1
+), 2)
 }
 \references{
 \insertAllCited{}

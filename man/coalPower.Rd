@@ -6,11 +6,13 @@
 \title{Coal procurement at two Tennessee Valley Authority plants}
 \format{
 A list with receipts, generation and cases. The nine receipts rows
-identify each plant, supplier and edge. Heat received (heat) is in MMBtu,
-dollars is total delivered cost, price is dollars per MMBtu and share is
-the fraction of plant coal expenditure. The generation table gives plant
-IDs and coal-fired net generation (plantMWh). Each case contains four
-tables ready for supply_chain, keyed by the assumed CES elasticity.
+identify each plant, supplier and delivery link (\code{edge}). Heat received
+(\code{heat}) is in millions of British thermal units (MMBtu),
+\code{dollars} is total delivered cost, \code{price} is dollars per MMBtu
+and \code{share} is the fraction of plant coal expenditure. The generation
+table gives plant IDs and coal-fired net generation (\code{plantMWh}, in
+megawatt-hours). Each case contains four tables ready for
+\code{\link{supply_chain}}, keyed by the assumed CES elasticity.
 }
 \source{
 US Energy Information Administration, Form EIA-923, 2023 final
@@ -23,26 +25,29 @@ coalPower
 }
 \description{
 Six suppliers deliver coal to Kingston and Shawnee. Three serve
-both plants. Compare how a change in a shared supplier's delivered price
-affects each plant's fuel bill at the 2023 generation mix.
+both plants. Which plant's coal bill rises more when Navajo Transitional
+Energy raises its delivered price by 10 percent?
 }
 \details{
+At a substitution elasticity of 2, Shawnee's coal bill rises 7.49 percent
+and Kingston's rises 1.66 percent. Navajo accounted for 77 percent of
+Shawnee's baseline coal spending and 18 percent of Kingston's. Greater
+substitutability between suppliers reduces the bill increase at both plants.
+
 Multiply each delivery's tonnage by its heat content, then multiply
 by its fuel cost in cents per MMBtu and divide by 100. Aggregate heat
 and expenditure separately by plant and supplier. Annual purchases can
 differ from coal burned because of inventories.
 
-For each elasticity (1.1, 2 or 5), CES weights are proportional to
-expenditure shares times delivered prices raised to the elasticity minus
-one. The requirement matches annual procurement expenditure per MWh
-divided by the CES price index. The load product takes the two plants'
-outputs in fixed proportions. Its trial price, demand and internal prices
-are normalizations that hold generation fixed in chain_flows. Replace
-the delivered quotes without recalibrating the weights.
+The model fits a constant elasticity of substitution (CES) input bundle
+to each plant's 2023 spending and generation. The three cases fix the
+elasticity at 1.1, 2 or 5. Higher values let a plant shift more easily
+toward cheaper suppliers. Each case holds generation at its 2023 level
+and changes the delivered quote using the fitted supplier weights.
 
-Use this example for conditional sourcing. Supplier margins, dispatch
-behavior and retail demand are unspecified. A strategic price equilibrium
-would require additional assumptions.
+The price increase is imposed. The calculation measures fuel procurement
+costs at fixed generation and leaves supplier pricing, dispatch and
+retail demand unspecified.
 }
 \examples{
 d <- coalPower$receipts
@@ -52,7 +57,7 @@ bill <- function(x, increase) {
   f <- chain_flows(do.call(supply_chain, x))
   tapply(f$flows[d$edge] * x$edges$price[i], d$plant, sum)
 }
-# Percentage changes in plant coal bills for a ten percent quote increase.
-sapply(coalPower$cases, function(x) 100 * (bill(x, .10) / bill(x, 0) - 1))
+# Plant coal bill changes in percent, with one column per elasticity.
+round(sapply(coalPower$cases, function(x) 100 * (bill(x, .10) / bill(x, 0) - 1)), 2)
 }
 \keyword{datasets}

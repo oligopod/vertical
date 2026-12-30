@@ -7,9 +7,12 @@
 \format{
 A list with inputs and lopez (product id, firm, price p in dollars
 per 12 ounces, unit share s and own elasticity elast), fitted demand slope
-alpha, concentrate quote, assumed margins, published comparison targets
-and four scenarios each for Coke and Pepsi. Each scenario contains
-network tables, new ownership and internal transfer valuation.
+\code{alpha}, concentrate quote in dollars per 12 ounces, assumed margins
+as fractions, published comparison \code{targets} and four scenarios each
+for \code{Coke} and \code{Pepsi}. Target columns \code{own} and \code{dr}
+give relative changes in log prices times 100 for the acquiring cola brand
+and Dr Pepper. Each scenario contains network tables, new ownership and
+internal transfer valuation.
 }
 \source{
 Luco and Marshall (2020), The Competitive Impact of Vertical
@@ -23,29 +26,42 @@ Yoffie and Kim (2010), Cola Wars Continue, Exhibit 5.
 softDrinks
 }
 \description{
-A concentrate producer acquires a bottler that also sells Dr Pepper.
-Vary the upstream margin while preserving premerger prices and shares.
+How does acquiring a bottler affect the prices of the acquirer's own
+soft drinks and of Dr Pepper, which the bottler also sells? The cases
+illustrate Coca-Cola's acquisition of Coca-Cola Enterprises' North American
+bottling operations and PepsiCo's acquisitions of Pepsi Bottling Group and
+PepsiAmericas in 2010. Product labels \code{C}, \code{D} and \code{P}
+denote Coca-Cola, Dr Pepper and Pepsi brands, including diet variants.
 }
 \details{
-Use treated pre-integration means for each regular and diet pair.
-Fit one Logit slope by least squares to six external own elasticities.
-Unmodeled products form the outside option. Use a common concentrate
-quote of 1.59 dollars per 288 ounces. Each product requires its own
-concentrate. The bottler sets consumer prices without a separate retail
-stage. A lost agreement removes that product. Recompute bargaining
-weights at each assumed upstream margin to match the initial fees.
+In the Coke case, the five percent concentrate margin produces an own-brand
+price change of -1.18 and a Dr Pepper change of +0.12, compared with
+published estimates of -1.10 and +2.20. All figures are log price changes
+times 100. The model compares Coke and Dr Pepper with Pepsi. The study
+compares them with products bottled by nonintegrated bottlers in the
+same store. The model captures the direction
+of the Dr Pepper response but predicts a much smaller increase. At a 32
+percent margin, the model predicts -7.77 for Coke and +0.81 for Dr Pepper.
+
+The model uses treated pre-integration means for each regular and diet
+pair. It fits a single Logit price slope by least squares to six published
+own-price elasticities. Other products form the outside option. Each
+product requires its own concentrate, initially priced at 1.59 dollars per
+288 ounces. The bottler sets consumer prices directly, and a lost agreement
+removes the product. The calibration fits bargaining weights to the same
+initial fees at each assumed upstream margin.
 
 After integration the acquirer owns all four bottler products.
-Its own concentrate transfers at cost. The two Dr Pepper fees remain
-negotiated. The five percent margin (matched) was chosen to approximate
-own-brand responses. The other margins are sensitivity assumptions.
-None is an estimated incremental margin. Compare changes in log prices
-times 100 relative to the other cola brand with the within-store
-estimates in targets (own and dr). The illustration does not reproduce
-the scanner panel, regression weights or fixed effects.
+Its own concentrate transfers at cost, and the two Dr Pepper fees remain
+negotiated. The five percent margin (\code{matched}) was chosen to
+approximate the published own-brand responses, so the own-brand comparison
+reflects that calibration choice. Other margins show sensitivity to the
+assumed margin while preserving premerger prices and shares. The targets
+are within-store estimates from scanner data. The model uses representative
+averages in place of the scanner panel, regression weights and fixed effects.
 }
 \examples{
-effects <- function(x) {
+effects <- function(x, brand) {
   fit <- specify_model(do.call(supply_chain, x$network))
   deal <- combine_counterfactuals(counterfactual(ownership = x$ownership),
                                   chain_change(valuation = x$valuation))
@@ -54,9 +70,16 @@ effects <- function(x) {
   ids <- paste0("retail:", d$id)
   dl <- 100 * log(chain_state(post)$prices[ids] / chain_state(fit)$prices[ids])
   by_brand <- tapply(dl, d$firm, mean)
-  by_brand - by_brand[["P"]]
+  comparison <- setdiff(c("C", "P"), brand)
+  c(own = by_brand[[brand]], dr = by_brand[["D"]]) - by_brand[[comparison]]
 }
-# For the Coke acquisition, Pepsi is the comparison brand.
-sapply(softDrinks$Coke[c("matched", "intermediate")], effects)
+compareBottlers <- function(deal, brand) {
+  target <- softDrinks$targets[softDrinks$targets$brand == brand, c("own", "dr")]
+  cases <- softDrinks[[deal]][c("matched", "intermediate")]
+  predictions <- vapply(cases, effects, numeric(2), brand = brand)
+  round(cbind(published = unlist(target), predictions), 2)
+}
+# Model changes are relative to the other cola brand. The paper uses nonintegrated bottlers.
+list(Coke = compareBottlers("Coke", "C"), Pepsi = compareBottlers("Pepsi", "P"))
 }
 \keyword{datasets}

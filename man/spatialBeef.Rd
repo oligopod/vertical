@@ -7,20 +7,20 @@
 \format{
 A list with seven elements.
 \describe{
-  \item{plants}{43 operating plants. The unique key is \code{plant}.
-  Columns give firm, city, state, daily capacity in head, Census place
-  ID and latitude and longitude in degrees. Plants can share a place ID.}
-  \item{counties}{1,993 counties in 39 states with state, five-digit
-  FIPS ID, annual fed cattle sales in head, a logical imputation flag,
-  county name, coordinates in degrees and contracting region.}
-  \item{alpha}{Published logit price sensitivity per dollar per retail pound.}
-  \item{cost, wholesale}{Base marginal processing cost and wholesale
-  beef price in dollars per retail pound.}
-  \item{costIncrement}{Additional marginal processing cost per retail
-  pound by plant, calculated in the national reconstruction using the
-  published parameters. Treat these modeled values as fixed in the example.}
-  \item{contracts}{Share of supply committed under contracts by region
-  from supplementary Table S3. Index by \code{counties$region}.}
+\item{plants}{43 operating plants. The unique key is \code{plant}.
+Columns give firm, city, state, daily capacity in head, Census place
+ID and latitude and longitude in degrees. Plants can share a place ID.}
+\item{counties}{1,993 counties in 39 states with state, five-digit
+FIPS ID, annual fed cattle sales in head, a logical imputation flag,
+county name, coordinates in degrees and contracting region.}
+\item{alpha}{Published logit price sensitivity per dollar per retail pound.}
+\item{cost, wholesale}{Base marginal processing cost and wholesale
+beef price in dollars per retail pound.}
+\item{costIncrement}{Additional marginal processing cost per retail
+pound by plant, calculated in the national reconstruction using the
+published parameters. Treat these modeled values as fixed in the example.}
+\item{contracts}{Share of supply committed under contracts by region
+from supplementary Table S3. Index by \code{counties$region}.}
 }
 }
 \source{
@@ -36,44 +36,37 @@ US Census Bureau Gazetteer files, 2022, with 2021 Connecticut counties.
 spatialBeef
 }
 \description{
-Reconstruct potential county-to-plant trading relationships and compare
-procurement bids under common and separate plant ownership.
+How much does common ownership of beef packing plants lower their bids
+for fed cattle? The example compares actual ownership in 2022 with
+independent ownership of each plant serving Morrill County, Nebraska.
+JBS's Cactus, Texas, plant bids 141.54 dollars per live hundredweight
+under common ownership and 142.40 under separate ownership. Independent
+plants bid more aggressively because they no longer benefit when a
+competing plant under the same owner wins the cattle.
 }
 \details{
-Allocate the difference between each state total and its disclosed
-county sales equally across its suppressed counties. This imputes 572
-counties. The sample excludes Alaska and states with suppressed totals.
-Use Census internal points for counties and plant towns. The 650-mile
-great-circle cutoff gives 34,625 possible bids versus 34,669 in the
-paper. These links describe opportunities to trade. Actual shipments
-are unobserved. Positive capacities from supplementary Table S1 total
-106,334.5 head per day versus 106,565 in Table 1.
+The data impute sales for 572 counties by allocating the difference
+between each state total and its disclosed county sales equally across
+its suppressed counties. The sample excludes Alaska and states with
+suppressed totals. Distances between Census internal points for counties
+and plant towns give 34,625 eligible links within 650 great-circle miles,
+versus 34,669 in the paper. The links describe possible trades. Actual
+shipments are unobserved. Positive capacities from supplementary Table S1
+total 106,334.5 head per day versus 106,565 in Table 1.
 
-The national reconstruction does not replicate Tables 3 and 4.
-With published parameters and weights equal to total purchases,
-the mean nominal bid is 145.93 dollars per live hundredweight, the
-mean haul is 97.4 miles and the markdown is 2.41 dollars. The paper
-reports 142.66, 152 and 3.69, respectively. Weighting only by spot
-purchases gives 107.8 miles. Refitting price sensitivity and base
-cost to price and distance gives 22.32 and 0.3625, but predicts a
-4.47 dollar markdown. The data retain the published parameters.
+Using the published parameters and weighting by total purchases, the
+national reconstruction gives a mean bid of 145.93 dollars per live
+hundredweight and a mean haul of 97.4 miles. The paper reports 142.66
+dollars and 152 miles. Those gaps remain unresolved.
+\href{https://github.com/oligopod/vertical/blob/main/data-raw/spatialBeef.md}{National reconstruction, alternative weights and reproduction commands}.
 
-If bids, markdowns, capacity effects and distances use the same
-weights, the paper's reported means imply freight of 3.29 dollars per
-live hundredweight. At 152 miles the published freight formula permits
-at most 2.67 dollars. The original weighting and pricing conventions
-remain unresolved. See the
-\href{https://github.com/oligopod/vertical/blob/main/data-raw/spatialBeef.md}{national reconstruction}
-for the calculation, alternative weights and reproduction commands.
-
-The example isolates the ownership component of the markdown in
-Morrill County, Nebraska. It holds processing costs fixed and omits
-indexed contracts. Every eligible plant is at least 100 miles away,
-so all retain the same fraction of live weight. With no outside good,
-using five minus the retained-weight bid as a selling price preserves
-shares and scales profits by a common positive factor. This argument
-may fail when a firm operates plants with different retention rates.
-The national capacity and contract model is separate from this example.
+The county example fixes processing costs, omits indexed contracts and
+allocates all cattle to eligible plants. Each eligible plant is at least
+100 miles away and retains 96.5 percent of live weight under the paper's
+transport assumptions. Using five minus the retained-weight bid as a
+selling price preserves shares and scales profits by a common positive
+factor. The offset of five is arbitrary. This transformation depends on
+the absence of an outside option and equal weight retention across plants.
 }
 \examples{
 x <- spatialBeef
@@ -83,25 +76,32 @@ xyz <- function(d) {
   cbind(cos(y) * cos(a), cos(y) * sin(a), sin(y))
 }
 county <- subset(x$counties, id == "31123")
+# Great-circle distances use the Earth's mean radius in miles.
 miles <- 3958.76 * acos(drop(tcrossprod(xyz(x$plants), xyz(county))))
 i <- which(miles <= 650)
 stopifnot(min(miles[i]) >= 100)
 p <- x$plants[i, ]
 r <- .965
+# Apply the published freight rate per retail pound-mile, adjusted for shrinkage.
 value <- x$wholesale - x$cost - x$costIncrement[p$plant] -
   .00040583 * miles[i] / r
+offset <- 5
 markets <- data.frame(id = "cattle", size = 1, alpha = x$alpha, outside = FALSE)
+# The 0.025 markup supplies a starting value for the price solver.
 products <- data.frame(id = p$plant, market = "cattle", owner = p$firm,
-                       cost = 5 - r * value, price = 5 - r * value + .025,
+                       cost = offset - r * value, price = offset - r * value + .025,
                        delta = 0, row.names = NULL)
 fit <- specify_model(supply_chain(markets, products))
 plan <- counterfactual(ownership = setNames(p$plant, p$plant))
 apart <- simulate(fit, plan)
-# Bids in dollars per live hundredweight
+# Reverse the price transformation and use the paper's 41.7 conversion
+# factor to report bids in dollars per live hundredweight.
 bids <- function(z) {
   price <- chain_state(z)$prices[paste0("retail:", p$plant)]
-  41.7 * (5 - price) / r
+  unname(41.7 * (offset - price) / r)
 }
-head(cbind(common = bids(fit), separate = bids(apart)))
+head(data.frame(p[c("firm", "city", "state")],
+                common = round(bids(fit), 2), separate = round(bids(apart), 2),
+                row.names = NULL))
 }
 \keyword{datasets}

@@ -2,14 +2,15 @@
 #'
 #' Republic acquired Santek, a rival in waste collection and disposal. A
 #' collector can use its own landfill or negotiate a fee to use another
-#' firm's facility. Each row pairs a collector with a disposal supplier.
+#' firm's facility. Can average disposal prices fall even as independent
+#' collectors pay more? Each row pairs a collector with a disposal supplier.
 #'
 #' The example simulates the merger of the collection and disposal
 #' businesses before any divestitures. It converts dollar margins to
 #' fractions and excludes internal transfers from bargaining. The data
-#' include only one collection margin. Each input share is a pair's volume
-#' divided by total volume across the nine observed collector-disposal pairs.
-#' This assigns all baseline volume to those pairs.
+#' provide one collection margin. Dividing each pair's volume by total volume
+#' assigns all baseline demand to the nine pairs. The volumes are inferred
+#' from market information in the paper.
 #'
 #' The model pools collectors' bargaining weights by disposal supplier
 #' (\code{constrain = "wholesaler"}). When Republic buys Santek, the fee
@@ -18,13 +19,15 @@
 #' external fees rise by 22 percent. Section 4.2 of the paper reports
 #' increases of 88 and 22 percent, respectively.
 #'
-#' Why does the average disposal price fall by 3.18 percent? The first
-#' comparison weights each route by its share of volume in that period.
-#' Both the transfer price and the mix of routes change. Holding premerger
-#' volumes fixed gives a 9.26 percent increase across all routes and a
-#' 63.88 percent increase on routes that remain external. The data do
-#' not show how much volume was divested at each facility. See the
-#' \href{https://github.com/oligopod/ioverse/blob/main/experiments/case-replication/republic.md}{independent checks of weighting and divestitures}.
+#' Using each period's volumes, the average collection price rises 13.26
+#' percent and the average disposal price falls 3.18 percent. The paper
+#' reports a 12 percent increase and a 2.8 percent decrease, respectively.
+#' The disposal average reflects both the new internal transfer and shifts
+#' in volumes. Holding premerger volumes fixed gives a 9.26 percent increase
+#' across all routes and a 63.88 percent increase on routes that remain
+#' external. Holding postmerger volumes fixed gives a 5.76 percent increase
+#' across all routes. Facility-level divestiture volumes are unavailable.
+#' \href{https://github.com/oligopod/ioverse/blob/main/experiments/case-replication/republic.md}{Independent checks of weighting and divestitures}.
 #'
 #' On July 1, 2021, a federal court entered a final judgment requiring
 #' divestitures, including collection and disposal assets in the Chattanooga
@@ -32,7 +35,9 @@
 #' \href{https://www.justice.gov/atr/case/us-and-state-alabama-v-republic-services-inc-and-santek-waste-services-llc}{DOJ case}.
 #'
 #' @format Nine rows. \code{disposal} and \code{collection} identify firms.
-#' WasteConn denotes Waste Connections. \code{volume} is thousands of tons.
+#' WasteConn denotes Waste Connections. WM-ADS denotes the combined Waste
+#' Management and Advanced Disposal Services. Regional denotes an unnamed
+#' regional collector. \code{volume} is thousands of tons.
 #' \code{disposalPrice}, \code{collectionPrice}, \code{disposalMargin} and
 #' \code{collectionMargin} are dollars per ton. Zero disposal margins denote
 #' internal supply. Missing collection margins are \code{NA}.
@@ -57,9 +62,9 @@
 #'   vapply(calcPrices(fit, pre = pre), stats::weighted.mean,
 #'          numeric(1), w = weights)
 #' }
-#' # Upstream disposal and downstream collection, each with its own period's volumes.
-#' cbind(changePct = 100 * (average(FALSE) / average(TRUE) - 1),
-#'       paperPct = c(up = -2.8, down = 12))
+#' # Changes in average prices using each period's volumes, in percent.
+#' round(cbind(simulatedPct = 100 * (average(FALSE) / average(TRUE) - 1),
+#'             paperPct = c(up = -2.8, down = 12)), 2)
 #'
 #' # Disposal prices in dollars per ton. Separate internal transfers from rival fees.
 #' before <- calcPrices(fit, pre = TRUE)$up
@@ -67,61 +72,68 @@
 #' external <- combine(d$disposal) != combine(d$collection)
 #' status <- ifelse(d$disposal == d$collection, "self-supply",
 #'                  ifelse(external, "external", "newly internal"))
-#' data.frame(d[c("disposal", "collection")], status, before, after,
-#'            changePct = 100 * (after / before - 1), row.names = NULL)
+#' data.frame(d[c("disposal", "collection")], status,
+#'            before = round(before, 2), after = round(after, 2),
+#'            changePct = round(100 * (after / before - 1), 2), row.names = NULL)
 #'
-#' # Price indices hold the same volumes on both sides of the comparison.
+#' # Disposal price indices use fixed volumes in both periods.
+#' # allPre and allPost weight all routes by premerger and postmerger volumes.
+#' # externalPre uses premerger volumes for routes that stay external.
 #' tons <- d$volume[external]
-#' 100 * c(allPre = calcPriceDelta(fit, market = TRUE, index = "laspeyres")$up,
-#'         allPost = calcPriceDelta(fit, market = TRUE, index = "paasche")$up,
-#'         externalPre = sum(tons * after[external]) / sum(tons * before[external]) - 1)
+#' round(100 * c(
+#'   allPre = calcPriceDelta(fit, market = TRUE, index = "laspeyres")$up,
+#'   allPost = calcPriceDelta(fit, market = TRUE, index = "paasche")$up,
+#'   externalPre = sum(tons * after[external]) / sum(tons * before[external]) - 1
+#' ), 2)
 "republicSantek"
 
 #' Tempur Sealy, Mattress Firm and raising rivals' costs
 #'
-#' Mattress manufacturer Tempur Sealy acquired Mattress Firm, a retailer.
-#' If Tempur Sealy raises the wholesale price it charges a rival retailer,
-#' some shoppers may switch to Mattress Firm. The example measures this
-#' incentive to raise rivals' costs (RRC) while both manufacturers continue
-#' to supply both retailers.
+#' Can Tempur Sealy raise the wholesale price it charges a competing retailer
+#' while consumers gain overall? If that retailer raises its price, some
+#' shoppers may switch to Mattress Firm, the retailer Tempur Sealy acquired.
+#' The example models the incentive to raise rivals' costs while both suppliers
+#' continue to sell through both retailers.
 #'
-#' The court denied a preliminary injunction on January 31, 2025. The
-#' FTC dismissed its complaint on April 11, 2025.
+#' Across four illustrative sales mixes, the wholesale price Tempur Sealy
+#' charges the competing retailer rises 8.62 to 10.69 percent. That retailer
+#' raises the price of Tempur Sealy mattresses by 1.86 to 2.78 percent, while
+#' Mattress Firm cuts their price by 6.94 to 11.90 percent. Integration removes
+#' the wholesale markup from the combined firm's cost of selling its own
+#' mattresses. The overall retail price index, weighted by postmerger volumes,
+#' falls 1.22 to 4.93 percent. Compensating variation (\code{cvDollars}) ranges
+#' from -107.61 to -15.93 dollars per potential buyer. Negative values denote
+#' consumer gains.
+#'
+#' The FTC filed its complaint on July 2, 2024. The court denied a preliminary
+#' injunction on January 31, 2025, the acquisition closed on February 5, 2025,
+#' and the FTC dismissed the complaint on April 11, 2025.
 #' \href{https://www.ftc.gov/legal-library/browse/cases-proceedings/231-0016-tempur-sealy-international-inc-mattress-firm-group-inc-matter}{FTC case}.
 #'
 #' Third-party mattresses sold at Mattress Firm accounted for 8.8 percent
-#' of US unit sales at or above 2,000 dollars. That share measures sales at
-#' risk if Mattress Firm drops those products. The FTC expert modeled five
-#' scenarios for suppliers' access to Mattress Firm. The court rejected
-#' that model. The example keeps access open, so its price changes answer
-#' a different question from the FTC expert's foreclosure benchmarks.
+#' of US unit sales at or above 2,000 dollars. That share measures sales
+#' exposed if Mattress Firm drops those products. The bundled benchmarks
+#' come from the FTC expert's model of five scenarios for supplier access
+#' to Mattress Firm. The court rejected that model. The example calculates
+#' price changes with access open across all four combinations.
 #'
 #' The example groups private labels with Tempur Sealy, combines rival
 #' suppliers and treats all other stores as one competing retailer. It
-#' varies Tempur Sealy's assumed share of sales at that retailer (\code{mix}).
+#' varies Tempur Sealy's assumed share of sales at that retailer (\code{mixPct}
+#' in the example output).
 #' The low scenario assigns the entire combined 16.3 percent to Tempur
 #' Sealy and uses the opinion's 24.8 percent wholesale share on the same
 #' basis. This implies a mix of about 11.35 percent. Private labels and
 #' differences in share definitions make this an illustrative calculation.
 #'
-#' At a mix of 25 percent, the retail price of Tempur Sealy mattresses
-#' rises 1.97 percent at the competing retailer and falls 10.47 percent at
-#' Mattress Firm. Integration lets the firm earn both margins on its own
-#' sales. Across all four products the retail price index falls 3.78 percent
-#' using postmerger volumes. Compensating variation (\code{CV}) is in dollars
-#' per potential buyer. A negative value indicates a consumer gain. See
-#' the \href{https://github.com/oligopod/ioverse/blob/main/experiments/case-replication/tempur.md}{independent checks of substitution and bargaining assumptions}.
-#'
 #' The public exhibits do not identify prices, margins or bargaining
 #' weights for each supplier and retailer pair. The example assumes a 20
 #' percent outside share, retail and wholesale prices of 3,000 and 1,500
 #' dollars, a 30 percent supplier margin and a Logit price coefficient of
-#' -0.002. Multiproduct Bertrand pricing determines retail margins.
-#' A retailer-only sensitivity at fixed wholesale prices charges Mattress
-#' Firm the internal transfer and includes TS profits on sales to Other.
-#' This divisional incentive can change the sign of the retail response.
-#' To cancel the transfer while holding external contracts fixed, use
-#' \code{chain_level = "retailer", retailer_objective = "consolidated"}.
+#' -0.002 per dollar. Multiproduct Bertrand pricing determines retail margins.
+#' The competing retailer's price response can reverse under different
+#' substitution or contract assumptions.
+#' \href{https://github.com/oligopod/ioverse/blob/main/experiments/case-replication/tempur.md}{Independent checks of substitution and fixed wholesale contracts}.
 #'
 #' @format A list with two elements. \code{shares} gives fractions of US
 #' unit sales priced at least 2000 dollars. \code{combined} includes
@@ -139,7 +151,7 @@
 #' @references \insertAllCited{}
 #' @seealso \code{\link{calibrate}}, \code{\link{simulate}}, \code{\link{calcPriceDelta}}
 #' @examples
-#' # Published access scenarios. Below, access is maintained and wholesale prices adjust after integration.
+#' # Published FTC expert scenarios for supplier access to Mattress Firm.
 #' tempurSealy$benchmarks
 #' rrc <- function(otherMix) {
 #'   # The exhibits supply the group shares. The outside share and rival mix are assumed.
@@ -162,7 +174,7 @@
 #'   mf <- supplier == "TS" & retailer == "MF"
 #'   change <- calcPriceDelta(fit)
 #'   market <- calcPriceDelta(fit, market = TRUE)
-#'   data.frame(mix = otherMix,
+#'   data.frame(mixPct = 100 * otherMix,
 #'              tsWholesaleOtherPct = 100 * change$up[other],
 #'              tsRetailOtherPct = 100 * change$down[other],
 #'              tsRetailMFPct = 100 * change$down[mf],
@@ -171,7 +183,9 @@
 #'              cvDollars = CV(fit))
 #' }
 #' low <- with(as.list(tempurSealy$shares), (0.248 - combined) / otherRetailers)
-#' do.call(rbind, lapply(c(low, 0.25, 0.40, 0.55), rrc))
+#' # Open access with negotiated wholesale prices. Price changes and the
+#' # assumed share of Tempur Sealy sales at Other are in percent.
+#' round(do.call(rbind, lapply(c(low, 0.25, 0.40, 0.55), rrc)), 2)
 "tempurSealy"
 
 #' Mergers across labor and product markets
@@ -225,32 +239,37 @@
 #' Coal procurement at two Tennessee Valley Authority plants
 #'
 #' Six suppliers deliver coal to Kingston and Shawnee. Three serve
-#' both plants. Compare how a change in a shared supplier's delivered price
-#' affects each plant's fuel bill at the 2023 generation mix.
+#' both plants. Which plant's coal bill rises more when Navajo Transitional
+#' Energy raises its delivered price by 10 percent?
+#'
+#' At a substitution elasticity of 2, Shawnee's coal bill rises 7.49 percent
+#' and Kingston's rises 1.66 percent. Navajo accounted for 77 percent of
+#' Shawnee's baseline coal spending and 18 percent of Kingston's. Greater
+#' substitutability between suppliers reduces the bill increase at both plants.
 #'
 #' Multiply each delivery's tonnage by its heat content, then multiply
 #' by its fuel cost in cents per MMBtu and divide by 100. Aggregate heat
 #' and expenditure separately by plant and supplier. Annual purchases can
 #' differ from coal burned because of inventories.
 #'
-#' For each elasticity (1.1, 2 or 5), CES weights are proportional to
-#' expenditure shares times delivered prices raised to the elasticity minus
-#' one. The requirement matches annual procurement expenditure per MWh
-#' divided by the CES price index. The load product takes the two plants'
-#' outputs in fixed proportions. Its trial price, demand and internal prices
-#' are normalizations that hold generation fixed in chain_flows. Replace
-#' the delivered quotes without recalibrating the weights.
+#' The model fits a constant elasticity of substitution (CES) input bundle
+#' to each plant's 2023 spending and generation. The three cases fix the
+#' elasticity at 1.1, 2 or 5. Higher values let a plant shift more easily
+#' toward cheaper suppliers. Each case holds generation at its 2023 level
+#' and changes the delivered quote using the fitted supplier weights.
 #'
-#' Use this example for conditional sourcing. Supplier margins, dispatch
-#' behavior and retail demand are unspecified. A strategic price equilibrium
-#' would require additional assumptions.
+#' The price increase is imposed. The calculation measures fuel procurement
+#' costs at fixed generation and leaves supplier pricing, dispatch and
+#' retail demand unspecified.
 #'
 #' @format A list with receipts, generation and cases. The nine receipts rows
-#' identify each plant, supplier and edge. Heat received (heat) is in MMBtu,
-#' dollars is total delivered cost, price is dollars per MMBtu and share is
-#' the fraction of plant coal expenditure. The generation table gives plant
-#' IDs and coal-fired net generation (plantMWh). Each case contains four
-#' tables ready for supply_chain, keyed by the assumed CES elasticity.
+#' identify each plant, supplier and delivery link (\code{edge}). Heat received
+#' (\code{heat}) is in millions of British thermal units (MMBtu),
+#' \code{dollars} is total delivered cost, \code{price} is dollars per MMBtu
+#' and \code{share} is the fraction of plant coal expenditure. The generation
+#' table gives plant IDs and coal-fired net generation (\code{plantMWh}, in
+#' megawatt-hours). Each case contains four tables ready for
+#' \code{\link{supply_chain}}, keyed by the assumed CES elasticity.
 #' @source US Energy Information Administration, Form EIA-923, 2023 final
 #' revision, pages 1 and 5 of the schedules 2 through 5 workbook, plants
 #' 3407 and 1379, operator 18642.
@@ -263,8 +282,8 @@
 #'   f <- chain_flows(do.call(supply_chain, x))
 #'   tapply(f$flows[d$edge] * x$edges$price[i], d$plant, sum)
 #' }
-#' # Percentage changes in plant coal bills for a ten percent quote increase.
-#' sapply(coalPower$cases, function(x) 100 * (bill(x, .10) / bill(x, 0) - 1))
+#' # Plant coal bill changes in percent, with one column per elasticity.
+#' round(sapply(coalPower$cases, function(x) 100 * (bill(x, .10) / bill(x, 0) - 1)), 2)
 "coalPower"
 
 #' Electricity sales and pumped storage in the TVA system
@@ -345,31 +364,47 @@
 
 #' Soft drink bottler integration and rival brands
 #'
-#' A concentrate producer acquires a bottler that also sells Dr Pepper.
-#' Vary the upstream margin while preserving premerger prices and shares.
+#' How does acquiring a bottler affect the prices of the acquirer's own
+#' soft drinks and of Dr Pepper, which the bottler also sells? The cases
+#' illustrate Coca-Cola's acquisition of Coca-Cola Enterprises' North American
+#' bottling operations and PepsiCo's acquisitions of Pepsi Bottling Group and
+#' PepsiAmericas in 2010. Product labels \code{C}, \code{D} and \code{P}
+#' denote Coca-Cola, Dr Pepper and Pepsi brands, including diet variants.
 #'
-#' Use treated pre-integration means for each regular and diet pair.
-#' Fit one Logit slope by least squares to six external own elasticities.
-#' Unmodeled products form the outside option. Use a common concentrate
-#' quote of 1.59 dollars per 288 ounces. Each product requires its own
-#' concentrate. The bottler sets consumer prices without a separate retail
-#' stage. A lost agreement removes that product. Recompute bargaining
-#' weights at each assumed upstream margin to match the initial fees.
+#' In the Coke case, the five percent concentrate margin produces an own-brand
+#' price change of -1.18 and a Dr Pepper change of +0.12, compared with
+#' published estimates of -1.10 and +2.20. All figures are log price changes
+#' times 100. The model compares Coke and Dr Pepper with Pepsi. The study
+#' compares them with products bottled by nonintegrated bottlers in the
+#' same store. The model captures the direction
+#' of the Dr Pepper response but predicts a much smaller increase. At a 32
+#' percent margin, the model predicts -7.77 for Coke and +0.81 for Dr Pepper.
+#'
+#' The model uses treated pre-integration means for each regular and diet
+#' pair. It fits a single Logit price slope by least squares to six published
+#' own-price elasticities. Other products form the outside option. Each
+#' product requires its own concentrate, initially priced at 1.59 dollars per
+#' 288 ounces. The bottler sets consumer prices directly, and a lost agreement
+#' removes the product. The calibration fits bargaining weights to the same
+#' initial fees at each assumed upstream margin.
 #'
 #' After integration the acquirer owns all four bottler products.
-#' Its own concentrate transfers at cost. The two Dr Pepper fees remain
-#' negotiated. The five percent margin (matched) was chosen to approximate
-#' own-brand responses. The other margins are sensitivity assumptions.
-#' None is an estimated incremental margin. Compare changes in log prices
-#' times 100 relative to the other cola brand with the within-store
-#' estimates in targets (own and dr). The illustration does not reproduce
-#' the scanner panel, regression weights or fixed effects.
+#' Its own concentrate transfers at cost, and the two Dr Pepper fees remain
+#' negotiated. The five percent margin (\code{matched}) was chosen to
+#' approximate the published own-brand responses, so the own-brand comparison
+#' reflects that calibration choice. Other margins show sensitivity to the
+#' assumed margin while preserving premerger prices and shares. The targets
+#' are within-store estimates from scanner data. The model uses representative
+#' averages in place of the scanner panel, regression weights and fixed effects.
 #'
 #' @format A list with inputs and lopez (product id, firm, price p in dollars
 #' per 12 ounces, unit share s and own elasticity elast), fitted demand slope
-#' alpha, concentrate quote, assumed margins, published comparison targets
-#' and four scenarios each for Coke and Pepsi. Each scenario contains
-#' network tables, new ownership and internal transfer valuation.
+#' \code{alpha}, concentrate quote in dollars per 12 ounces, assumed margins
+#' as fractions, published comparison \code{targets} and four scenarios each
+#' for \code{Coke} and \code{Pepsi}. Target columns \code{own} and \code{dr}
+#' give relative changes in log prices times 100 for the acquiring cola brand
+#' and Dr Pepper. Each scenario contains network tables, new ownership and
+#' internal transfer valuation.
 #' @source Luco and Marshall (2020), The Competitive Impact of Vertical
 #' Integration by Multiproduct Firms, Tables 2 and 6, column 2.
 #' \url{https://g-marshall.github.io/soda_vi.pdf}
@@ -377,7 +412,7 @@
 #' \url{https://ageconsearch.umn.edu/record/155327/files/wp18.pdf}
 #' Yoffie and Kim (2010), Cola Wars Continue, Exhibit 5.
 #' @examples
-#' effects <- function(x) {
+#' effects <- function(x, brand) {
 #'   fit <- specify_model(do.call(supply_chain, x$network))
 #'   deal <- combine_counterfactuals(counterfactual(ownership = x$ownership),
 #'                                   chain_change(valuation = x$valuation))
@@ -386,25 +421,42 @@
 #'   ids <- paste0("retail:", d$id)
 #'   dl <- 100 * log(chain_state(post)$prices[ids] / chain_state(fit)$prices[ids])
 #'   by_brand <- tapply(dl, d$firm, mean)
-#'   by_brand - by_brand[["P"]]
+#'   comparison <- setdiff(c("C", "P"), brand)
+#'   c(own = by_brand[[brand]], dr = by_brand[["D"]]) - by_brand[[comparison]]
 #' }
-#' # For the Coke acquisition, Pepsi is the comparison brand.
-#' sapply(softDrinks$Coke[c("matched", "intermediate")], effects)
+#' compareBottlers <- function(deal, brand) {
+#'   target <- softDrinks$targets[softDrinks$targets$brand == brand, c("own", "dr")]
+#'   cases <- softDrinks[[deal]][c("matched", "intermediate")]
+#'   predictions <- vapply(cases, effects, numeric(2), brand = brand)
+#'   round(cbind(published = unlist(target), predictions), 2)
+#' }
+#' # Model changes are relative to the other cola brand. The paper uses nonintegrated bottlers.
+#' list(Coke = compareBottlers("Coke", "C"), Pepsi = compareBottlers("Pepsi", "P"))
 "softDrinks"
 
 #' Direct and indirect natural gas purchases by US paper mills
 #'
-#' A mill buys gas directly and negotiates an electricity price with
-#' a generator that also buys gas. Compare a gas price increase along
-#' each path with a benchmark that fixes generation costs.
+#' How much does a gas price increase raise paper prices through electricity
+#' as well as through the mill's own fuel bill? A mill buys gas directly and
+#' negotiates an electricity price with a generator that also buys gas.
+#'
+#' With a 20 percent generator margin, a 10 percent gas price increase at
+#' both buyers raises the modeled paper price by 0.80 percent and lowers
+#' output by 3.21 percent. With the same shock at the mill and generation
+#' costs fixed, paper prices rise 0.62 percent and output falls 2.47 percent.
+#' Ignoring the electricity channel understates the output loss by 23 percent.
+#' The generation link adds about 0.19 percentage points to the paper price
+#' increase and raises the negotiated electricity price by about 2.07 dollars
+#' per MWh relative to the no-link case.
 #'
 #' The 2022 US paper mills industry (NAICS 322120) spent 1291 million
-#' dollars on gas and 1234 million on electricity. Divide each bill by
-#' its average price to obtain billion cubic feet and TWh per baseline
-#' year of output. Approximate the gas input per TWh of purchased power
-#' by the US electric power sector gas share (0.39) times gas intensity
-#' (7.42 billion cubic feet per gas-fired TWh). Ignore transmission losses.
-#' The direct cases replace this input with its original cost.
+#' dollars on gas and 1234 million on electricity. Each bill divided by
+#' its average price gives billion cubic feet of gas or TWh of electricity
+#' per baseline year of output. The example approximates gas use per TWh of
+#' purchased power as the US electric power sector gas share (0.39) times
+#' gas intensity (7.42 billion cubic feet per gas-fired TWh), abstracting
+#' from transmission losses. The direct cases replace this gas input with
+#' its original cost.
 #'
 #' Each model unit of money equals 2525 million dollars. Each gas quote
 #' is fixed externally. The electricity quote is a starting value for
@@ -416,10 +468,10 @@
 #' market size of two, slope of two and intercept of eight give a baseline
 #' share of one half at a price of four. Nonenergy unit cost is two, so
 #' the mill earns one per unit. Its bargaining weight equals that margin
-#' divided by the two parties' combined margins. Assume generator margins
-#' of 10, 20 or 30 percent of electricity revenue. These conduct and demand
-#' assumptions illustrate how a shock propagates. Only the energy bills
-#' and energy price inputs are industry benchmarks.
+#' divided by the two parties' combined margins. Generator margins are
+#' assumed to be 10, 20 or 30 percent of electricity revenue. The exercise
+#' combines these conduct and demand assumptions with industry energy bills
+#' and prices to illustrate how a shock propagates.
 #'
 #' @format A list with bills (annual million dollars), quotes (gas in dollars per
 #' thousand cubic feet and electricity in dollars per MWh), scale (combined
@@ -444,50 +496,50 @@
 #' }
 #' x <- paperEnergy$linked$middle
 #' both <- c("direct", "generation")
-#' rbind(base = run(x), mill_only = run(x, "direct"),
-#'       generator_only = run(x, "generation"), both = run(x, both),
-#'       without_link = run(paperEnergy$direct$middle, both))
+#' # Each shock raises the selected gas quotes by 10 percent.
+#' outcomes <- rbind(base = run(x), mill_only = run(x, "direct"),
+#'                 generator_only = run(x, "generation"), both = run(x, both),
+#'                 without_link = run(paperEnergy$direct$middle, both))
+#' pct <- 100 * (sweep(outcomes, 2, outcomes["base", ], "/") - 1)
+#' round(cbind(powerUSDperMWh = outcomes[, "power_per_MWh"],
+#'             paperPriceChangePct = pct[, "paper_price"],
+#'             outputChangePct = pct[, "output"]), 2)
+#' round(c(lossOmittedPct = 100 * (1 - pct["without_link", "output"] /
+#'                                      pct["both", "output"])), 1)
 "paperEnergy"
 
 #' Spatial competition for US fed cattle in 2022
 #'
-#' Reconstruct potential county-to-plant trading relationships and compare
-#' procurement bids under common and separate plant ownership.
+#' How much does common ownership of beef packing plants lower their bids
+#' for fed cattle? The example compares actual ownership in 2022 with
+#' independent ownership of each plant serving Morrill County, Nebraska.
+#' JBS's Cactus, Texas, plant bids 141.54 dollars per live hundredweight
+#' under common ownership and 142.40 under separate ownership. Independent
+#' plants bid more aggressively because they no longer benefit when a
+#' competing plant under the same owner wins the cattle.
 #'
-#' Allocate the difference between each state total and its disclosed
-#' county sales equally across its suppressed counties. This imputes 572
-#' counties. The sample excludes Alaska and states with suppressed totals.
-#' Use Census internal points for counties and plant towns. The 650-mile
-#' great-circle cutoff gives 34,625 possible bids versus 34,669 in the
-#' paper. These links describe opportunities to trade. Actual shipments
-#' are unobserved. Positive capacities from supplementary Table S1 total
-#' 106,334.5 head per day versus 106,565 in Table 1.
+#' The data impute sales for 572 counties by allocating the difference
+#' between each state total and its disclosed county sales equally across
+#' its suppressed counties. The sample excludes Alaska and states with
+#' suppressed totals. Distances between Census internal points for counties
+#' and plant towns give 34,625 eligible links within 650 great-circle miles,
+#' versus 34,669 in the paper. The links describe possible trades. Actual
+#' shipments are unobserved. Positive capacities from supplementary Table S1
+#' total 106,334.5 head per day versus 106,565 in Table 1.
 #'
-#' The national reconstruction does not replicate Tables 3 and 4.
-#' With published parameters and weights equal to total purchases,
-#' the mean nominal bid is 145.93 dollars per live hundredweight, the
-#' mean haul is 97.4 miles and the markdown is 2.41 dollars. The paper
-#' reports 142.66, 152 and 3.69, respectively. Weighting only by spot
-#' purchases gives 107.8 miles. Refitting price sensitivity and base
-#' cost to price and distance gives 22.32 and 0.3625, but predicts a
-#' 4.47 dollar markdown. The data retain the published parameters.
+#' Using the published parameters and weighting by total purchases, the
+#' national reconstruction gives a mean bid of 145.93 dollars per live
+#' hundredweight and a mean haul of 97.4 miles. The paper reports 142.66
+#' dollars and 152 miles. Those gaps remain unresolved.
+#' \href{https://github.com/oligopod/vertical/blob/main/data-raw/spatialBeef.md}{National reconstruction, alternative weights and reproduction commands}.
 #'
-#' If bids, markdowns, capacity effects and distances use the same
-#' weights, the paper's reported means imply freight of 3.29 dollars per
-#' live hundredweight. At 152 miles the published freight formula permits
-#' at most 2.67 dollars. The original weighting and pricing conventions
-#' remain unresolved. See the
-#' \href{https://github.com/oligopod/vertical/blob/main/data-raw/spatialBeef.md}{national reconstruction}
-#' for the calculation, alternative weights and reproduction commands.
-#'
-#' The example isolates the ownership component of the markdown in
-#' Morrill County, Nebraska. It holds processing costs fixed and omits
-#' indexed contracts. Every eligible plant is at least 100 miles away,
-#' so all retain the same fraction of live weight. With no outside good,
-#' using five minus the retained-weight bid as a selling price preserves
-#' shares and scales profits by a common positive factor. This argument
-#' may fail when a firm operates plants with different retention rates.
-#' The national capacity and contract model is separate from this example.
+#' The county example fixes processing costs, omits indexed contracts and
+#' allocates all cattle to eligible plants. Each eligible plant is at least
+#' 100 miles away and retains 96.5 percent of live weight under the paper's
+#' transport assumptions. Using five minus the retained-weight bid as a
+#' selling price preserves shares and scales profits by a common positive
+#' factor. The offset of five is arbitrary. This transformation depends on
+#' the absence of an outside option and equal weight retention across plants.
 #'
 #' @format A list with seven elements.
 #' \describe{
@@ -521,24 +573,31 @@
 #'   cbind(cos(y) * cos(a), cos(y) * sin(a), sin(y))
 #' }
 #' county <- subset(x$counties, id == "31123")
+#' # Great-circle distances use the Earth's mean radius in miles.
 #' miles <- 3958.76 * acos(drop(tcrossprod(xyz(x$plants), xyz(county))))
 #' i <- which(miles <= 650)
 #' stopifnot(min(miles[i]) >= 100)
 #' p <- x$plants[i, ]
 #' r <- .965
+#' # Apply the published freight rate per retail pound-mile, adjusted for shrinkage.
 #' value <- x$wholesale - x$cost - x$costIncrement[p$plant] -
 #'   .00040583 * miles[i] / r
+#' offset <- 5
 #' markets <- data.frame(id = "cattle", size = 1, alpha = x$alpha, outside = FALSE)
+#' # The 0.025 markup supplies a starting value for the price solver.
 #' products <- data.frame(id = p$plant, market = "cattle", owner = p$firm,
-#'                        cost = 5 - r * value, price = 5 - r * value + .025,
+#'                        cost = offset - r * value, price = offset - r * value + .025,
 #'                        delta = 0, row.names = NULL)
 #' fit <- specify_model(supply_chain(markets, products))
 #' plan <- counterfactual(ownership = setNames(p$plant, p$plant))
 #' apart <- simulate(fit, plan)
-#' # Bids in dollars per live hundredweight
+#' # Reverse the price transformation and use the paper's 41.7 conversion
+#' # factor to report bids in dollars per live hundredweight.
 #' bids <- function(z) {
 #'   price <- chain_state(z)$prices[paste0("retail:", p$plant)]
-#'   41.7 * (5 - price) / r
+#'   unname(41.7 * (offset - price) / r)
 #' }
-#' head(cbind(common = bids(fit), separate = bids(apart)))
+#' head(data.frame(p[c("firm", "city", "state")],
+#'                 common = round(bids(fit), 2), separate = round(bids(apart), 2),
+#'                 row.names = NULL))
 "spatialBeef"

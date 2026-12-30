@@ -25,53 +25,55 @@ Related theory: \insertCite{bisceglia2026;textual}{vertical}.
 tempurSealy
 }
 \description{
-Mattress manufacturer Tempur Sealy acquired Mattress Firm, a retailer.
-If Tempur Sealy raises the wholesale price it charges a rival retailer,
-some shoppers may switch to Mattress Firm. The example measures this
-incentive to raise rivals' costs (RRC) while both manufacturers continue
-to supply both retailers.
+Can Tempur Sealy raise the wholesale price it charges a competing retailer
+while consumers gain overall? If that retailer raises its price, some
+shoppers may switch to Mattress Firm, the retailer Tempur Sealy acquired.
+The example models the incentive to raise rivals' costs while both suppliers
+continue to sell through both retailers.
 }
 \details{
-The court denied a preliminary injunction on January 31, 2025. The
-FTC dismissed its complaint on April 11, 2025.
+Across four illustrative sales mixes, the wholesale price Tempur Sealy
+charges the competing retailer rises 8.62 to 10.69 percent. That retailer
+raises the price of Tempur Sealy mattresses by 1.86 to 2.78 percent, while
+Mattress Firm cuts their price by 6.94 to 11.90 percent. Integration removes
+the wholesale markup from the combined firm's cost of selling its own
+mattresses. The overall retail price index, weighted by postmerger volumes,
+falls 1.22 to 4.93 percent. Compensating variation (\code{cvDollars}) ranges
+from -107.61 to -15.93 dollars per potential buyer. Negative values denote
+consumer gains.
+
+The FTC filed its complaint on July 2, 2024. The court denied a preliminary
+injunction on January 31, 2025, the acquisition closed on February 5, 2025,
+and the FTC dismissed the complaint on April 11, 2025.
 \href{https://www.ftc.gov/legal-library/browse/cases-proceedings/231-0016-tempur-sealy-international-inc-mattress-firm-group-inc-matter}{FTC case}.
 
 Third-party mattresses sold at Mattress Firm accounted for 8.8 percent
-of US unit sales at or above 2,000 dollars. That share measures sales at
-risk if Mattress Firm drops those products. The FTC expert modeled five
-scenarios for suppliers' access to Mattress Firm. The court rejected
-that model. The example keeps access open, so its price changes answer
-a different question from the FTC expert's foreclosure benchmarks.
+of US unit sales at or above 2,000 dollars. That share measures sales
+exposed if Mattress Firm drops those products. The bundled benchmarks
+come from the FTC expert's model of five scenarios for supplier access
+to Mattress Firm. The court rejected that model. The example calculates
+price changes with access open across all four combinations.
 
 The example groups private labels with Tempur Sealy, combines rival
 suppliers and treats all other stores as one competing retailer. It
-varies Tempur Sealy's assumed share of sales at that retailer (\code{mix}).
+varies Tempur Sealy's assumed share of sales at that retailer (\code{mixPct}
+in the example output).
 The low scenario assigns the entire combined 16.3 percent to Tempur
 Sealy and uses the opinion's 24.8 percent wholesale share on the same
 basis. This implies a mix of about 11.35 percent. Private labels and
 differences in share definitions make this an illustrative calculation.
 
-At a mix of 25 percent, the retail price of Tempur Sealy mattresses
-rises 1.97 percent at the competing retailer and falls 10.47 percent at
-Mattress Firm. Integration lets the firm earn both margins on its own
-sales. Across all four products the retail price index falls 3.78 percent
-using postmerger volumes. Compensating variation (\code{CV}) is in dollars
-per potential buyer. A negative value indicates a consumer gain. See
-the \href{https://github.com/oligopod/ioverse/blob/main/experiments/case-replication/tempur.md}{independent checks of substitution and bargaining assumptions}.
-
 The public exhibits do not identify prices, margins or bargaining
 weights for each supplier and retailer pair. The example assumes a 20
 percent outside share, retail and wholesale prices of 3,000 and 1,500
 dollars, a 30 percent supplier margin and a Logit price coefficient of
--0.002. Multiproduct Bertrand pricing determines retail margins.
-A retailer-only sensitivity at fixed wholesale prices charges Mattress
-Firm the internal transfer and includes TS profits on sales to Other.
-This divisional incentive can change the sign of the retail response.
-To cancel the transfer while holding external contracts fixed, use
-\code{chain_level = "retailer", retailer_objective = "consolidated"}.
+-0.002 per dollar. Multiproduct Bertrand pricing determines retail margins.
+The competing retailer's price response can reverse under different
+substitution or contract assumptions.
+\href{https://github.com/oligopod/ioverse/blob/main/experiments/case-replication/tempur.md}{Independent checks of substitution and fixed wholesale contracts}.
 }
 \examples{
-# Published access scenarios. Below, access is maintained and wholesale prices adjust after integration.
+# Published FTC expert scenarios for supplier access to Mattress Firm.
 tempurSealy$benchmarks
 rrc <- function(otherMix) {
   # The exhibits supply the group shares. The outside share and rival mix are assumed.
@@ -94,7 +96,7 @@ rrc <- function(otherMix) {
   mf <- supplier == "TS" & retailer == "MF"
   change <- calcPriceDelta(fit)
   market <- calcPriceDelta(fit, market = TRUE)
-  data.frame(mix = otherMix,
+  data.frame(mixPct = 100 * otherMix,
              tsWholesaleOtherPct = 100 * change$up[other],
              tsRetailOtherPct = 100 * change$down[other],
              tsRetailMFPct = 100 * change$down[mf],
@@ -103,7 +105,9 @@ rrc <- function(otherMix) {
              cvDollars = CV(fit))
 }
 low <- with(as.list(tempurSealy$shares), (0.248 - combined) / otherRetailers)
-do.call(rbind, lapply(c(low, 0.25, 0.40, 0.55), rrc))
+# Open access with negotiated wholesale prices. Price changes and the
+# assumed share of Tempur Sealy sales at Other are in percent.
+round(do.call(rbind, lapply(c(low, 0.25, 0.40, 0.55), rrc)), 2)
 }
 \references{
 \insertAllCited{}

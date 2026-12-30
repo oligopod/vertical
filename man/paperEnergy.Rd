@@ -25,18 +25,28 @@ in 2022.
 paperEnergy
 }
 \description{
-A mill buys gas directly and negotiates an electricity price with
-a generator that also buys gas. Compare a gas price increase along
-each path with a benchmark that fixes generation costs.
+How much does a gas price increase raise paper prices through electricity
+as well as through the mill's own fuel bill? A mill buys gas directly and
+negotiates an electricity price with a generator that also buys gas.
 }
 \details{
+With a 20 percent generator margin, a 10 percent gas price increase at
+both buyers raises the modeled paper price by 0.80 percent and lowers
+output by 3.21 percent. With the same shock at the mill and generation
+costs fixed, paper prices rise 0.62 percent and output falls 2.47 percent.
+Ignoring the electricity channel understates the output loss by 23 percent.
+The generation link adds about 0.19 percentage points to the paper price
+increase and raises the negotiated electricity price by about 2.07 dollars
+per MWh relative to the no-link case.
+
 The 2022 US paper mills industry (NAICS 322120) spent 1291 million
-dollars on gas and 1234 million on electricity. Divide each bill by
-its average price to obtain billion cubic feet and TWh per baseline
-year of output. Approximate the gas input per TWh of purchased power
-by the US electric power sector gas share (0.39) times gas intensity
-(7.42 billion cubic feet per gas-fired TWh). Ignore transmission losses.
-The direct cases replace this input with its original cost.
+dollars on gas and 1234 million on electricity. Each bill divided by
+its average price gives billion cubic feet of gas or TWh of electricity
+per baseline year of output. The example approximates gas use per TWh of
+purchased power as the US electric power sector gas share (0.39) times
+gas intensity (7.42 billion cubic feet per gas-fired TWh), abstracting
+from transmission losses. The direct cases replace this gas input with
+its original cost.
 
 Each model unit of money equals 2525 million dollars. Each gas quote
 is fixed externally. The electricity quote is a starting value for
@@ -48,10 +58,10 @@ One representative mill chooses price under Logit demand. The assumed
 market size of two, slope of two and intercept of eight give a baseline
 share of one half at a price of four. Nonenergy unit cost is two, so
 the mill earns one per unit. Its bargaining weight equals that margin
-divided by the two parties' combined margins. Assume generator margins
-of 10, 20 or 30 percent of electricity revenue. These conduct and demand
-assumptions illustrate how a shock propagates. Only the energy bills
-and energy price inputs are industry benchmarks.
+divided by the two parties' combined margins. Generator margins are
+assumed to be 10, 20 or 30 percent of electricity revenue. The exercise
+combines these conduct and demand assumptions with industry energy bills
+and prices to illustrate how a shock propagates.
 }
 \examples{
 run <- function(x, shock = character()) {
@@ -63,8 +73,15 @@ run <- function(x, shock = character()) {
 }
 x <- paperEnergy$linked$middle
 both <- c("direct", "generation")
-rbind(base = run(x), mill_only = run(x, "direct"),
-      generator_only = run(x, "generation"), both = run(x, both),
-      without_link = run(paperEnergy$direct$middle, both))
+# Each shock raises the selected gas quotes by 10 percent.
+outcomes <- rbind(base = run(x), mill_only = run(x, "direct"),
+                generator_only = run(x, "generation"), both = run(x, both),
+                without_link = run(paperEnergy$direct$middle, both))
+pct <- 100 * (sweep(outcomes, 2, outcomes["base", ], "/") - 1)
+round(cbind(powerUSDperMWh = outcomes[, "power_per_MWh"],
+            paperPriceChangePct = pct[, "paper_price"],
+            outputChangePct = pct[, "output"]), 2)
+round(c(lossOmittedPct = 100 * (1 - pct["without_link", "output"] /
+                                     pct["both", "output"])), 1)
 }
 \keyword{datasets}
