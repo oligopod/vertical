@@ -4,6 +4,9 @@ home:
   sidebar: false
 template:
   bootstrap: 5
+  includes:
+    in_header: |
+      <link rel="stylesheet" href="https://oligopod.github.io/ioverse/assets/css/oligopod.css">
   math-rendering: mathjax
 news:
   cran_dates: false
@@ -15,10 +18,16 @@ navbar:
     ioverse:
       text: ioverse
       menu:
-      - text: ioverse guide
+      - text: Oligopod home
+        href: https://oligopod.github.io/
+      - text: Package guide and installation
         href: https://oligopod.github.io/ioverse/
-      - text: Installation and checks
-        href: https://github.com/oligopod/ioverse
+      - text: Case studies
+        href: https://oligopod.github.io/ioverse/case-studies.html
+      - text: Proofs and numerical checks
+        href: https://oligopod.github.io/ioverse/lean/Evidence.html
+      - text: AI documentation
+        href: https://oligopod.github.io/ioverse/llms.txt
       - text: antitrust
         href: https://oligopod.github.io/antitrust/
       - text: coordination

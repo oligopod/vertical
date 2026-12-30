@@ -18,9 +18,13 @@ Form EIA-923, Page 1 Energy Storage, plant 6151, and sources for \code{coalPower
 tvaGrid
 }
 \description{
-Trace 2023 coal purchases through two generating plants and the Tennessee
-Valley Authority grid. Change pumping efficiency at Raccoon Mountain
-while keeping final deliveries and the gross generation mix fixed.
+How much coal could the Tennessee Valley Authority save if pumping
+water at Raccoon Mountain required less electricity? Reducing the
+electricity needed per unit of storage output by 5 percent saves
+141,494 megawatt-hours of generation per year. Coal purchases fall
+by 25,174 million British thermal units (MMBtu) at Kingston and
+52,123 MMBtu at Shawnee. Final deliveries and the generation mix
+stay fixed.
 }
 \details{
 Start with \code{coalPower} at CES elasticity 2. Deliveries include losses
@@ -37,12 +41,18 @@ procurement has substitution across suppliers. This annual exercise
 does not model hourly dispatch, storage arbitrage or strategic tariffs.
 }
 \examples{
+# Reduce the electricity needed per MWh of storage output by 5 percent.
 x <- tvaGrid$network
 base <- chain_flows(do.call(supply_chain, x))
 i <- x$categories$category == "pumping"
 x$categories$requirement[i] <- .95 * x$categories$requirement[i]
 after <- chain_flows(do.call(supply_chain, x))
-after$quantities["grid"] - base$quantities["grid"]
+fuel <- x$edges$category == "fuel"
+heat <- function(z) {
+  tapply(z$flows[x$edges$id[fuel]], x$edges$output[fuel], sum)
+}
+round(c(gridMWhSaved = unname(base$quantities["grid"] - after$quantities["grid"]),
+        setNames(heat(base) - heat(after), paste0(names(heat(base)), "MMBtuSaved"))))
 }
 \references{
 US Energy Information Administration. Form EIA-861, Operational

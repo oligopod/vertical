@@ -21,10 +21,18 @@ hospitals and 1991 Colombian manufacturing.
 laborNetworks
 }
 \description{
-Five illustrative networks separate competition for workers from
-competition for customers. Firms F1 and F2 are the proposed merging parties.
+Can a merger depress wages even when the employers sell in separate
+markets? In the labor-only example F1 buys F2. Workers at both firms
+lose a competing employer. When bargaining reflects the change in
+workers' alternatives, wages fall 11.6 percent at the merging firms
+and 3.1 percent at the other three employers. Holding alternative
+earnings fixed leaves every wage unchanged.
 }
 \details{
+The five networks separate competition for workers from competition
+for customers. In the example, the outside wage equals 88 percent of
+the initial wage for each job.
+
 In \code{both}, firms hire and sell in one region. In \code{labor_only}, firms F1
 and F2 hire locally but sell in separate product markets. In \code{product_only},
 all firms sell together and each hires in just one of two regions, with
@@ -47,17 +55,15 @@ supply chain to \code{specify_model()} to hold wages themselves fixed.
 All establishment assignments and shares are illustrative.
 }
 \examples{
+# Two employers compete for workers but sell in separate markets.
 x <- laborNetworks$cases$labor_only
-post <- sc_labor_bargain(x, c(J2 = "F1"), .88 * x$jobs$wage)
-100 * (post$jobs$wage / x$jobs$wage - 1)
-
-# In the asymmetric case F2 owns two establishments.
-x <- laborNetworks$cases$asymmetric
-fit <- specify_model(do.call(supply_chain, x[-1]))
-ids <- x$jobs$id[x$jobs$owner == "F2"]
-deal <- counterfactual(ownership = setNames(rep("F1", length(ids)), ids))
-post <- vertical::simulate(fit, deal)
-chain_state(post)$prices
+wages <- function(update) {
+  post <- sc_labor_bargain(x, c(J2 = "F1"), .88 * x$jobs$wage, update = update)
+  round(100 * (post$jobs$wage / x$jobs$wage - 1), 1)
+}
+data.frame(job = x$jobs$id, employerBefore = x$jobs$owner,
+           fixedAlternativesPct = wages(FALSE),
+           updatedAlternativesPct = wages(TRUE))
 }
 \references{
 Hosken, Larson-Koester and Taragin. Labor and Product Market

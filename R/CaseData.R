@@ -190,8 +190,16 @@
 
 #' Mergers across labor and product markets
 #'
-#' Five illustrative networks separate competition for workers from
-#' competition for customers. Firms F1 and F2 are the proposed merging parties.
+#' Can a merger depress wages even when the employers sell in separate
+#' markets? In the labor-only example F1 buys F2. Workers at both firms
+#' lose a competing employer. When bargaining reflects the change in
+#' workers' alternatives, wages fall 11.6 percent at the merging firms
+#' and 3.1 percent at the other three employers. Holding alternative
+#' earnings fixed leaves every wage unchanged.
+#'
+#' The five networks separate competition for workers from competition
+#' for customers. In the example, the outside wage equals 88 percent of
+#' the initial wage for each job.
 #'
 #' In \code{both}, firms hire and sell in one region. In \code{labor_only}, firms F1
 #' and F2 hire locally but sell in separate product markets. In \code{product_only},
@@ -227,17 +235,15 @@
 #' Effects of Mergers.
 #' @seealso [sc_labor()], [sc_labor_bargain()], [supply_chain()]
 #' @examples
+#' # Two employers compete for workers but sell in separate markets.
 #' x <- laborNetworks$cases$labor_only
-#' post <- sc_labor_bargain(x, c(J2 = "F1"), .88 * x$jobs$wage)
-#' 100 * (post$jobs$wage / x$jobs$wage - 1)
-#'
-#' # In the asymmetric case F2 owns two establishments.
-#' x <- laborNetworks$cases$asymmetric
-#' fit <- specify_model(do.call(supply_chain, x[-1]))
-#' ids <- x$jobs$id[x$jobs$owner == "F2"]
-#' deal <- counterfactual(ownership = setNames(rep("F1", length(ids)), ids))
-#' post <- vertical::simulate(fit, deal)
-#' chain_state(post)$prices
+#' wages <- function(update) {
+#'   post <- sc_labor_bargain(x, c(J2 = "F1"), .88 * x$jobs$wage, update = update)
+#'   round(100 * (post$jobs$wage / x$jobs$wage - 1), 1)
+#' }
+#' data.frame(job = x$jobs$id, employerBefore = x$jobs$owner,
+#'            fixedAlternativesPct = wages(FALSE),
+#'            updatedAlternativesPct = wages(TRUE))
 "laborNetworks"
 
 #' Coal procurement at two Tennessee Valley Authority plants
@@ -296,9 +302,13 @@
 
 #' Electricity sales and pumped storage in the TVA system
 #'
-#' Trace 2023 coal purchases through two generating plants and the Tennessee
-#' Valley Authority grid. Change pumping efficiency at Raccoon Mountain
-#' while keeping final deliveries and the gross generation mix fixed.
+#' How much coal could the Tennessee Valley Authority save if pumping
+#' water at Raccoon Mountain required less electricity? Reducing the
+#' electricity needed per unit of storage output by 5 percent saves
+#' 141,494 megawatt-hours of generation per year. Coal purchases fall
+#' by 25,174 million British thermal units (MMBtu) at Kingston and
+#' 52,123 MMBtu at Shawnee. Final deliveries and the generation mix
+#' stay fixed.
 #'
 #' Start with \code{coalPower} at CES elasticity 2. Deliveries include losses
 #' and own use as a balancing item. Add pumping to reported disposition to
@@ -326,19 +336,32 @@
 #' \url{https://www.eia.gov/electricity/data/eia923/}
 #' @seealso [coalPower], [supply_chain()], [chain_flows()]
 #' @examples
+#' # Reduce the electricity needed per MWh of storage output by 5 percent.
 #' x <- tvaGrid$network
 #' base <- chain_flows(do.call(supply_chain, x))
 #' i <- x$categories$category == "pumping"
 #' x$categories$requirement[i] <- .95 * x$categories$requirement[i]
 #' after <- chain_flows(do.call(supply_chain, x))
-#' after$quantities["grid"] - base$quantities["grid"]
+#' fuel <- x$edges$category == "fuel"
+#' heat <- function(z) {
+#'   tapply(z$flows[x$edges$id[fuel]], x$edges$output[fuel], sum)
+#' }
+#' round(c(gridMWhSaved = unname(base$quantities["grid"] - after$quantities["grid"]),
+#'         setNames(heat(base) - heat(after), paste0(names(heat(base)), "MMBtuSaved"))))
 "tvaGrid"
 
 #' A cable operator acquires a regional sports network
 #'
-#' Compare alternative outcomes if a satellite distributor fails to
-#' reach a carriage agreement. The representative market uses published
-#' averages and illustrative contracts.
+#' What would satellite distributors pay for sports programming if the
+#' local cable operator bought the sports network? With fixed contracts,
+#' DirecTV and Dish each pay the original 1.48 dollars per subscriber.
+#' When fees are negotiated and distributors can also offer a package
+#' without sports, the fee rises to 3.64 dollars. Both contract terms and
+#' the available packages change, so the comparison cannot isolate the
+#' effect of the alternative package.
+#'
+#' The representative market uses published averages and illustrative
+#' contracts. These predictions describe the example market.
 #'
 #' The regional sports network (RSN) initially supplies cable and two
 #' satellite distributors. Split the combined satellite share in the
@@ -366,15 +389,22 @@
 #' \url{https://web.stanford.edu/~ayurukog/ECTA14031.pdf}
 #' @seealso [supply_chain()], [chain_change()], [network_reports]
 #' @examples
+#' # The cable operator takes ownership of the regional sports network.
+#' # Its own fee becomes a near-zero internal transfer.
 #' deal <- combine_counterfactuals(counterfactual(ownership = c(RSN = "cable")),
 #'                                 chain_change(valuation = c(E1 = 1e-7)))
 #' fees <- function(x) {
 #'   fit <- specify_model(do.call(supply_chain, x))
 #'   post <- vertical::simulate(fit, deal)
-#'   rivals <- c("E2", "E3")
-#'   100 * (chain_state(post)$delivered[rivals] / cableTV$fee - 1)
+#'   rivals <- c(DirecTV = "E2", Dish = "E3")
+#'   setNames(chain_state(post)$delivered[rivals], names(rivals))
 #' }
-#' sapply(cableTV$cases[c("fixed", "backup")], fees)
+#' fixed <- fees(cableTV$cases$fixed)
+#' backup <- fees(cableTV$cases$backup)
+#' data.frame(distributor = names(fixed), beforeUSD = cableTV$fee,
+#'            fixedUSD = round(fixed, 2), negotiatedUSD = round(backup, 2),
+#'            negotiatedPct = round(100 * (backup / cableTV$fee - 1), 1),
+#'            row.names = NULL)
 "cableTV"
 
 #' Soft drink bottler integration and rival brands
@@ -386,14 +416,16 @@
 #' PepsiAmericas in 2010. Product labels \code{C}, \code{D} and \code{P}
 #' denote Coca-Cola, Dr Pepper and Pepsi brands, including diet variants.
 #'
-#' In the Coke case, the five percent concentrate margin produces an own-brand
-#' price change of -1.18 and a Dr Pepper change of +0.12, compared with
-#' published estimates of -1.10 and +2.20. All figures are log price changes
-#' times 100. The model compares Coke and Dr Pepper with Pepsi. The study
-#' compares them with products bottled by nonintegrated bottlers in the
-#' same store. The model captures the direction
-#' of the Dr Pepper response but predicts a much smaller increase. At a 32
-#' percent margin, the model predicts -7.77 for Coke and +0.81 for Dr Pepper.
+#' With a 5 percent concentrate margin, the model predicts that Coke's
+#' price falls about 1.2 percent and Dr Pepper's rises only 0.1 percent.
+#' The study estimates a 1.1 percent decrease and a 2.2 percent increase.
+#' The small own-brand gap reflects the choice of margin. Increasing
+#' that margin to 32 percent predicts a much larger fall for Coke.
+#'
+#' The comparisons use different benchmarks. The model measures changes
+#' relative to the other cola brand. The study uses products bottled by
+#' nonintegrated bottlers in the same store. The table converts both sets
+#' of log changes to percentages.
 #'
 #' The model uses treated pre-integration means for each regular and diet
 #' pair. It fits a single Logit price slope by least squares to six published
@@ -451,7 +483,10 @@
 #'   target <- softDrinks$targets[softDrinks$targets$brand == brand, c("own", "dr")]
 #'   cases <- softDrinks[[deal]][c("matched", "intermediate")]
 #'   predictions <- vapply(cases, effects, numeric(2), brand = brand)
-#'   round(cbind(published = unlist(target), predictions), 2)
+#'   pct <- 100 * expm1(cbind(unlist(target), predictions) / 100)
+#'   dimnames(pct) <- list(c("Acquirer", "Dr Pepper"),
+#'                         c("studyPct", "margin5Pct", "margin32Pct"))
+#'   round(pct, 2)
 #' }
 #' # Model changes are relative to the other cola brand. The paper uses nonintegrated bottlers.
 #' list(Coke = compareBottlers("Coke", "C"), Pepsi = compareBottlers("Pepsi", "P"))

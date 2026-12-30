@@ -16,11 +16,18 @@ Crawford et al. (2018), Tables III, A.I and A.VIII.
 cableTV
 }
 \description{
-Compare alternative outcomes if a satellite distributor fails to
-reach a carriage agreement. The representative market uses published
-averages and illustrative contracts.
+What would satellite distributors pay for sports programming if the
+local cable operator bought the sports network? With fixed contracts,
+DirecTV and Dish each pay the original 1.48 dollars per subscriber.
+When fees are negotiated and distributors can also offer a package
+without sports, the fee rises to 3.64 dollars. Both contract terms and
+the available packages change, so the comparison cannot isolate the
+effect of the alternative package.
 }
 \details{
+The representative market uses published averages and illustrative
+contracts. These predictions describe the example market.
+
 The regional sports network (RSN) initially supplies cable and two
 satellite distributors. Split the combined satellite share in the
 ratio 91 to 58. Use the rival affiliate fee for all three contracts,
@@ -39,15 +46,22 @@ after integration. Carriage decisions and regional heterogeneity in
 the paper are outside this illustration.
 }
 \examples{
+# The cable operator takes ownership of the regional sports network.
+# Its own fee becomes a near-zero internal transfer.
 deal <- combine_counterfactuals(counterfactual(ownership = c(RSN = "cable")),
                                 chain_change(valuation = c(E1 = 1e-7)))
 fees <- function(x) {
   fit <- specify_model(do.call(supply_chain, x))
   post <- vertical::simulate(fit, deal)
-  rivals <- c("E2", "E3")
-  100 * (chain_state(post)$delivered[rivals] / cableTV$fee - 1)
+  rivals <- c(DirecTV = "E2", Dish = "E3")
+  setNames(chain_state(post)$delivered[rivals], names(rivals))
 }
-sapply(cableTV$cases[c("fixed", "backup")], fees)
+fixed <- fees(cableTV$cases$fixed)
+backup <- fees(cableTV$cases$backup)
+data.frame(distributor = names(fixed), beforeUSD = cableTV$fee,
+           fixedUSD = round(fixed, 2), negotiatedUSD = round(backup, 2),
+           negotiatedPct = round(100 * (backup / cableTV$fee - 1), 1),
+           row.names = NULL)
 }
 \references{
 Crawford, Lee, Whinston and Yurukoglu (2018). The Welfare Effects

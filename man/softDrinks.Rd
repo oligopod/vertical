@@ -33,14 +33,16 @@ PepsiAmericas in 2010. Product labels \code{C}, \code{D} and \code{P}
 denote Coca-Cola, Dr Pepper and Pepsi brands, including diet variants.
 }
 \details{
-In the Coke case, the five percent concentrate margin produces an own-brand
-price change of -1.18 and a Dr Pepper change of +0.12, compared with
-published estimates of -1.10 and +2.20. All figures are log price changes
-times 100. The model compares Coke and Dr Pepper with Pepsi. The study
-compares them with products bottled by nonintegrated bottlers in the
-same store. The model captures the direction
-of the Dr Pepper response but predicts a much smaller increase. At a 32
-percent margin, the model predicts -7.77 for Coke and +0.81 for Dr Pepper.
+With a 5 percent concentrate margin, the model predicts that Coke's
+price falls about 1.2 percent and Dr Pepper's rises only 0.1 percent.
+The study estimates a 1.1 percent decrease and a 2.2 percent increase.
+The small own-brand gap reflects the choice of margin. Increasing
+that margin to 32 percent predicts a much larger fall for Coke.
+
+The comparisons use different benchmarks. The model measures changes
+relative to the other cola brand. The study uses products bottled by
+nonintegrated bottlers in the same store. The table converts both sets
+of log changes to percentages.
 
 The model uses treated pre-integration means for each regular and diet
 pair. It fits a single Logit price slope by least squares to six published
@@ -76,7 +78,10 @@ compareBottlers <- function(deal, brand) {
   target <- softDrinks$targets[softDrinks$targets$brand == brand, c("own", "dr")]
   cases <- softDrinks[[deal]][c("matched", "intermediate")]
   predictions <- vapply(cases, effects, numeric(2), brand = brand)
-  round(cbind(published = unlist(target), predictions), 2)
+  pct <- 100 * expm1(cbind(unlist(target), predictions) / 100)
+  dimnames(pct) <- list(c("Acquirer", "Dr Pepper"),
+                        c("studyPct", "margin5Pct", "margin32Pct"))
+  round(pct, 2)
 }
 # Model changes are relative to the other cola brand. The paper uses nonintegrated bottlers.
 list(Coke = compareBottlers("Coke", "C"), Pepsi = compareBottlers("Pepsi", "P"))
