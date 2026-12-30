@@ -19,26 +19,20 @@ tvaGrid
 }
 \description{
 How much coal could the Tennessee Valley Authority save if pumping
-water at Raccoon Mountain required less electricity? Reducing the
-electricity needed per unit of storage output by 5 percent saves
-141,494 megawatt-hours of generation per year. Coal purchases fall
-by 25,174 million British thermal units (MMBtu) at Kingston and
-52,123 MMBtu at Shawnee. Final deliveries and the generation mix
-stay fixed.
+water at Raccoon Mountain required less electricity? A 5 percent reduction
+in pumping electricity per MWh of storage output cuts annual gross
+generation by 141,494 MWh (0.088 percent). Coal use falls by 25,174 MMBtu
+at Kingston and 52,123 MMBtu at Shawnee (about 0.088 percent at each).
 }
 \details{
-Start with \code{coalPower} at CES elasticity 2. Deliveries include losses
-and own use as a balancing item. Add pumping to reported disposition to
-recover gross grid supply because net generation already deducts pumping.
-The residual covers all sources except the two coal plants and storage
-generation. Grid inputs are required in fixed proportions. Storage
-requires pumping MWh per generated MWh and returns electricity to the grid.
-
-The example uses \code{chain_flows()} at observed annual average sales prices.
-Separate terminal markets have normalized demand to reproduce quantities.
-The balancing item and internal transfers have unit quotes. Only coal
-procurement has substitution across suppliers. This annual exercise
-does not model hourly dispatch, storage arbitrage or strategic tariffs.
+The storage plant buys electricity to pump water uphill and supplies
+electricity back to the same grid. The example uses \code{chain_flows()}
+to follow this loop. It holds final deliveries, supply shares and annual
+average prices fixed. With a fixed generation mix, a fractional
+reduction in gross output lowers both coal plants' fuel use by the
+same fraction. Net generation already deducts pumping, so the baseline
+adds pumping back to measure gross output. This setup describes annual
+energy flows at observed prices.
 }
 \examples{
 # Reduce the electricity needed per MWh of storage output by 5 percent.
@@ -47,12 +41,17 @@ base <- chain_flows(do.call(supply_chain, x))
 i <- x$categories$category == "pumping"
 x$categories$requirement[i] <- .95 * x$categories$requirement[i]
 after <- chain_flows(do.call(supply_chain, x))
-fuel <- x$edges$category == "fuel"
-heat <- function(z) {
-  tapply(z$flows[x$edges$id[fuel]], x$edges$output[fuel], sum)
+fuel <- subset(x$edges, category == "fuel")
+totals <- function(z) {
+  heat <- tapply(z$flows[fuel$id], fuel$output, sum)
+  c(grid = z$quantities[["grid"]], heat)
 }
-round(c(gridMWhSaved = unname(base$quantities["grid"] - after$quantities["grid"]),
-        setNames(heat(base) - heat(after), paste0(names(heat(base)), "MMBtuSaved"))))
+before <- totals(base)
+improved <- totals(after)
+data.frame(source = names(before), unit = c("MWh", "MMBtu", "MMBtu"),
+           baseline = round(before), saved = round(before - improved),
+           savedPct = round(100 * (1 - improved / before), 3),
+           row.names = NULL)
 }
 \references{
 US Energy Information Administration. Form EIA-861, Operational

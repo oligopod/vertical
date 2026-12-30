@@ -17,51 +17,56 @@ cableTV
 }
 \description{
 What would satellite distributors pay for sports programming if the
-local cable operator bought the sports network? With fixed contracts,
-DirecTV and Dish each pay the original 1.48 dollars per subscriber.
-When fees are negotiated and distributors can also offer a package
-without sports, the fee rises to 3.64 dollars. Both contract terms and
-the available packages change, so the comparison cannot isolate the
-effect of the alternative package.
+local cable operator bought the sports network? Fixed contracts keep
+DirecTV and Dish at their original fee of 1.48 dollars per subscriber.
+With a backup package at the same price, renegotiating the satellite
+contracts raises that fee to 3.64 dollars. A separate calibration with a
+1.48-dollar backup discount yields a fee of 2.84 dollars.
 }
 \details{
-The representative market uses published averages and illustrative
-contracts. These predictions describe the example market.
+The regional sports network (RSN) initially supplies cable, DirecTV
+and Dish. The representative market uses published averages for
+distributor shares, retail prices and affiliate fees. The model uses
+zero programming marginal cost, divides satellite subscribers by
+the published 91:58 ratio and recovers distribution costs and
+bargaining weights from the baseline observations.
 
-The regional sports network (RSN) initially supplies cable and two
-satellite distributors. Split the combined satellite share in the
-ratio 91 to 58. Use the rival affiliate fee for all three contracts,
-zero programming marginal cost and a Logit price slope of 0.08 in
-absolute value. Infer distribution costs and bargaining weights so
-all cases match aggregate distributor shares, prices and starting fees.
-
-In \code{fixed}, satellite fees stay constant. In \code{backup} and \code{discounted},
-each distributor also offers a version without the RSN in the same
-nest. Assume a four dollar willingness to pay for sports, nest scale
-0.04 and a price discount of zero or 1.48 dollars respectively.
-The backup is available even before disagreement. In \code{exit}, losing
-the RSN removes the entire bundle. Use this extreme assumption only
-as a stress test. The example uses a near-zero internal transfer price
-after integration. Carriage decisions and regional heterogeneity in
-the paper are outside this illustration.
+The \code{backup} and \code{discounted} cases both include an
+alternative package without the RSN in each distributor's nest. Dropping
+the RSN takes away four dollars of willingness to pay. A discount makes
+that alternative more attractive, reducing how much the distributor
+loses if talks fail. The example also freezes both satellite fees
+within the same backup package model to isolate the contract change.
+The bundled \code{fixed} and \code{exit} cases have no backup package.
+In \code{exit}, losing the RSN removes the whole bundle. The resulting
+26.19-dollar negotiated fee is a stress test for weak disagreement
+options. The cases match the same aggregate observations, but changing
+the backup discount also changes the fitted package shares, costs and
+bargaining weights. Only the fixed and negotiated fees within the
+same backup calibration isolate the effect of renegotiation.
 }
 \examples{
-# The cable operator takes ownership of the regional sports network.
-# Its own fee becomes a near-zero internal transfer.
+# Cable now owns the RSN. Programming costs zero at the margin.
+# The network requires a positive internal valuation, so use a value near zero.
 deal <- combine_counterfactuals(counterfactual(ownership = c(RSN = "cable")),
                                 chain_change(valuation = c(E1 = 1e-7)))
 fees <- function(x) {
   fit <- specify_model(do.call(supply_chain, x))
   post <- vertical::simulate(fit, deal)
-  rivals <- c(DirecTV = "E2", Dish = "E3")
-  setNames(chain_state(post)$delivered[rivals], names(rivals))
+  chain_state(post)$delivered[c("E2", "E3")]
 }
-fixed <- fees(cableTV$cases$fixed)
-backup <- fees(cableTV$cases$backup)
-data.frame(distributor = names(fixed), beforeUSD = cableTV$fee,
-           fixedUSD = round(fixed, 2), negotiatedUSD = round(backup, 2),
-           negotiatedPct = round(100 * (backup / cableTV$fee - 1), 1),
-           row.names = NULL)
+backup <- cableTV$cases$backup
+frozen <- backup
+satellite <- frozen$edges$id \%in\% c("E2", "E3")
+frozen$edges$conduct[satellite] <- "outside"
+frozen$edges$power[satellite] <- NA_real_
+# Compare contracts with the same backup design, then vary the backup discount.
+after <- rbind(fixedWithBackup = fees(frozen),
+               negotiatedWithBackup = fees(backup),
+               negotiatedWithDiscountedBackup = fees(cableTV$cases$discounted),
+               negotiatedWithoutBackup = fees(cableTV$cases$exit))
+colnames(after) <- c("DirecTV", "Dish")
+round(rbind(before = rep(cableTV$fee, 2), after), 2)
 }
 \references{
 Crawford, Lee, Whinston and Yurukoglu (2018). The Welfare Effects

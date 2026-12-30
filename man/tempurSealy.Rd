@@ -42,39 +42,36 @@ falls 1.22 to 4.93 percent. Compensating variation (\code{cvDollars}) ranges
 from -107.61 to -15.93 dollars per potential buyer. Negative values denote
 consumer gains.
 
+\strong{Supplier access.} This example keeps all four supply relationships
+open. The FTC expert's five scenarios in \code{benchmarks} examine
+how limiting access to Mattress Firm could affect competing suppliers.
+Third-party mattresses at Mattress Firm accounted
+for 8.8 percent of US unit sales at or above 2,000 dollars, the sales
+exposed if the retailer drops those products. The court rejected the
+expert's price model.
+
+\strong{Sales mix.} The model groups private labels with Tempur Sealy and
+combines competing suppliers and retailers. The example varies Tempur
+Sealy's share of sales at the competing retailer. Its low value, 11.35
+percent, assigns all of the combined 16.3 percent at Mattress Firm to
+Tempur Sealy and treats the opinion's 24.8 percent wholesale share as
+comparable. The public exhibits use different share definitions.
+
+\strong{Prices and margins.} The exhibits do not report them for each
+supplier-retailer pair. The example assumes a 20 percent outside share,
+3,000-dollar retail and 1,500-dollar wholesale prices, a 30 percent
+supplier margin and a Logit price coefficient of -0.002 per dollar.
+Multiproduct Bertrand pricing determines retail margins. The competing
+retailer's price response can reverse under other substitution or contract
+assumptions.
+\href{https://oligopod.github.io/ioverse/experiments/case-replication/tempur.html}{Independent checks of substitution and fixed wholesale contracts}.
+
 The FTC filed its complaint on July 2, 2024. The court denied a preliminary
 injunction on January 31, 2025, the acquisition closed on February 5, 2025,
 and the FTC dismissed the complaint on April 11, 2025.
 \href{https://www.ftc.gov/legal-library/browse/cases-proceedings/231-0016-tempur-sealy-international-inc-mattress-firm-group-inc-matter}{FTC case}.
-
-Third-party mattresses sold at Mattress Firm accounted for 8.8 percent
-of US unit sales at or above 2,000 dollars. That share measures sales
-exposed if Mattress Firm drops those products. The bundled benchmarks
-come from the FTC expert's model of five scenarios for supplier access
-to Mattress Firm. The court rejected that model. The example calculates
-price changes with access open across all four combinations.
-
-The example groups private labels with Tempur Sealy, combines rival
-suppliers and treats all other stores as one competing retailer. It
-varies Tempur Sealy's assumed share of sales at that retailer (\code{mixPct}
-in the example output).
-The low scenario assigns the entire combined 16.3 percent to Tempur
-Sealy and uses the opinion's 24.8 percent wholesale share on the same
-basis. This implies a mix of about 11.35 percent. Private labels and
-differences in share definitions make this an illustrative calculation.
-
-The public exhibits do not identify prices, margins or bargaining
-weights for each supplier and retailer pair. The example assumes a 20
-percent outside share, retail and wholesale prices of 3,000 and 1,500
-dollars, a 30 percent supplier margin and a Logit price coefficient of
--0.002 per dollar. Multiproduct Bertrand pricing determines retail margins.
-The competing retailer's price response can reverse under different
-substitution or contract assumptions.
-\href{https://github.com/oligopod/ioverse/blob/main/experiments/case-replication/tempur.md}{Independent checks of substitution and fixed wholesale contracts}.
 }
 \examples{
-# Published FTC expert scenarios for supplier access to Mattress Firm.
-tempurSealy$benchmarks
 rrc <- function(otherMix) {
   # The exhibits supply the group shares. The outside share and rival mix are assumed.
   x <- tempurSealy$shares

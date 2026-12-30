@@ -75,8 +75,8 @@ price effect.
 
 ## Explore further
 
+- [Apply tariffs and quotas](vignettes/vertical-tariffs-quotas.Rmd) and [review policy equations](https://github.com/oligopod/vertical/blob/main/docs/vertical-trade-policy.md).
 - [Build a first network](vignettes/getting-started.Rmd) or [change suppliers](vignettes/production-network.Rmd).
 - [Connect retail and procurement](vignettes/mixed-markets.Rmd) or [change product quality](vignettes/quality-mix.Rmd).
-- [Apply tariffs and quotas](vignettes/vertical-tariffs-quotas.Rmd) and [review policy equations](https://github.com/oligopod/vertical/blob/main/docs/vertical-trade-policy.md).
 
 [Release notes](NEWS.md) · [Report a bug](https://github.com/oligopod/vertical/issues/new?template=bug_report.yml)

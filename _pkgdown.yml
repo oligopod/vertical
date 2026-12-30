@@ -44,19 +44,19 @@ navbar:
         href: https://oligopod.github.io/competitiontoolbox/
     intro:
       text: Get started
-      href: articles/getting-started.html
+      href: articles/linked-supply-chain-merger.html
 articles:
+- title: Work with observed prices and margins
+  contents:
+  - linked-supply-chain-merger
+  - divestitures
+  - vertical-tariffs-quotas
 - title: Build a network
   contents:
   - getting-started
   - production-network
   - mixed-markets
   - quality-mix
-- title: Work with observed prices and margins
-  contents:
-  - linked-supply-chain-merger
-  - divestitures
-  - vertical-tariffs-quotas
 reference:
 - title: Example markets
   contents:

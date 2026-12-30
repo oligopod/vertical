@@ -48,7 +48,7 @@ in volumes. Holding premerger volumes fixed gives a 9.26 percent increase
 across all routes and a 63.88 percent increase on routes that remain
 external. Holding postmerger volumes fixed gives a 5.76 percent increase
 across all routes. Facility-level divestiture volumes are unavailable.
-\href{https://github.com/oligopod/ioverse/blob/main/experiments/case-replication/republic.md}{Independent checks of weighting and divestitures}.
+\href{https://oligopod.github.io/ioverse/experiments/case-replication/republic.html}{Independent checks of weighting and divestitures}.
 
 On July 1, 2021, a federal court entered a final judgment requiring
 divestitures, including collection and disposal assets in the Chattanooga

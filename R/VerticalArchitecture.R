@@ -206,38 +206,45 @@ setClass(
 #' @param variant The vertical model variant, either `"standard"` or
 #'   `"auction2nd"`. Second-score auctions require `chain_level = "full"`.
 #' @inheritParams vertical.barg
-#' @param ... Upstream observations and model options passed to
-#'   [vertical.barg()]. `pricesUp`, `marginsUp`, and `ownerPreUp` are required.
-#'   Use unique names. Unknown options and empirical `diversions` are rejected.
-#'   For nested Logit pass `nests`. See [vertical.barg()] for
-#'   identification requirements. Read the fitted scales from
-#'   `fit@parameters$down$sigma` and the mode from `fit@diagnostics$nesting`.
-#'   When estimating scales, `fit@diagnostics$nesting_identification` reports
-#'   the initial scales and the singular values and condition number of the
-#'   fitted retail markup Jacobian in log inverse price sensitivity and log
-#'   scales. Larger condition numbers suggest weaker separation of parameters.
-#'   `summary(fit)$diagnostics$bargaining` gives the original pool,
-#'   negotiated status, informative equations, support, fitted retailer weight
-#'   and binding limit for each product. Internal links have no bargaining
-#'   equation. A binding weight remains a valid constrained estimate.
-#'   Observed and recovered margins are in currency units. Supplier and
-#'   retailer gains use the calibration inputs per lost unit. The residual
-#'   subtracts retailer gain times (1 - weight) / weight from supplier gain.
-#'   Compare this discrepancy with the separate equilibrium check at fitted costs.
-#'   With complete negotiated supplier margins and Logit Bertrand demand
-#'   (including supplied nest scales), calibration minimizes the joint sum of
-#'   squared retail and bargaining residuals. At each trial demand slope it
-#'   solves analytically for each bargaining pool's retailer weight, bounded
-#'   between 0.01 and 0.99. A pool with zero exposure uses 0.5 by convention.
-#'   For nested demand, `control.slopes$maxit` limits interval subdivisions
-#'   (default 1500). Calibration stops if the loss bound cannot be verified.
-#'   Use `control.slopes = list(profile = FALSE)` to reproduce the historical
-#'   numerical optimizer. Auctions, estimated nest scales and missing negotiated
-#'   supplier margins retain their existing methods.
-#'   With missing negotiated margins, `fit@diagnostics$sparse` records
-#'   observed and fitted unit markups, scaled residuals, Jacobian rank and
-#'   conditioning, and binding bounds. Local identification does not imply
-#'   global uniqueness. Equilibrium checks assess a separate property.
+#' @param ... Upstream observations and options passed to [vertical.barg()].
+#'   Supply `pricesUp`, `marginsUp` and `ownerPreUp` for a linked pair and
+#'   `nests` for nested Logit. Use unique option names. The function rejects
+#'   unknown options and empirical `diversions`. See [vertical.barg()] for
+#'   identification requirements.
+#' @section Calibration diagnostics:
+#' - **Bargaining.** Read `summary(fit)$diagnostics$bargaining` for each
+#'   product's pool, support, informative equations, fitted retailer weight
+#'   and binding limits. Internal links have no bargaining equation.
+#'   Observed and fitted margins are in currency units. The bargaining
+#'   residual subtracts retailer gain times `(1 - weight) / weight` from
+#'   supplier gain, with both gains per lost unit. A binding weight remains
+#'   a valid constrained estimate.
+#' - **Nesting.** Read fitted scales from `fit@parameters$down$sigma` and
+#'   the mode from `fit@diagnostics$nesting`. When scales are estimated,
+#'   `fit@diagnostics$nesting_identification` gives initial scales and
+#'   the singular values and condition number of the markup Jacobian.
+#'   Large condition numbers suggest weak separation of scales and price
+#'   sensitivity.
+#' - **Missing supplier margins.** Read `fit@diagnostics$sparse` for
+#'   observed and fitted markups, scaled residuals, Jacobian rank and
+#'   conditioning, and binding bounds. This checks local identification.
+#'
+#' Use [checkEquilibrium()] separately to test the equilibrium conditions
+#' at the fitted costs.
+#'
+#' @section Profiled calibration:
+#' For Logit Bertrand demand with complete negotiated supplier margins and any
+#' nest scales supplied, the fit minimizes the sum of squared retail and
+#' bargaining residuals. At each trial demand slope it calculates each
+#' pool's retailer weight subject to bounds of 0.01 and 0.99. A pool with
+#' zero exposure uses 0.5.
+#'
+#' For nested demand, `control.slopes$maxit` limits the number of interval
+#' subdivisions (default 1500). The fit stops if it cannot verify the loss
+#' bound. Set `control.slopes = list(profile = FALSE)` to reproduce the
+#' historical numerical optimizer. Auctions, estimated nest scales and
+#' missing negotiated margins use separate calibration methods.
+#'
 #' @return A graph returns a `SupplyChainFit`. Other models return a
 #'   `VerticalFit` retaining the selected model, observed inputs,
 #'   calibrated parameters and equilibrium model. Baseline readers such as

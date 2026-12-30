@@ -77,25 +77,11 @@ Set \code{supply} to \code{"bertrand"} (default), \code{"cournot"}
 selectors missing for mixed contracts or set \code{supply} to
 \code{"bertrand"} for posted offers or \code{"bargain"} for negotiation.
 Internal valuations and outside quotes can coexist with either rule.}
-\item{models}{Optional list named by market ID. Use
-\code{antitrust::model_spec("logit", "bertrand")}, Logit with
-\code{"cournot"} or \code{"auction2nd"}, or nested Logit
-(\code{"logit_nests"}), CES (\code{"ces"}) or nested CES
-(\code{"ces_nests"}) with Bertrand. Use \code{"bargain"} for an
-input market. Selections must agree with any explicit market fields.
-These select rules only. Supply primitives and ownership in the network.
-For nested Cournot set the market fields directly. Cournot firms choose
-final sales. Deviations and failed negotiations keep surviving rivals'
-quantities fixed and recompute clearing prices.
-
-For joint pricing use \code{coordination::coalition_spec("logit", c("x", "y"))}
-with all final product IDs of the participating owners in that market.
-The group maximizes the sum of its members' network profits over these
-prices. Their other decisions remain separate. All controls are solved
-simultaneously. The agreement changes neither legal ownership nor contract
-terms by itself. This implements the cooperation stage only, without a
-repeated-game incentive test. Extensions via \code{antitrust::network_model()}
-provide final demand, derivatives and disjoint Bertrand pricing groups.}
+\item{models}{Optional list of model selections named by market ID.
+Use \code{antitrust::model_spec()} for compatible final-market rules
+or \code{"bargain"} for an input market. Selections must agree with
+any explicit fields in \code{markets}. Set the fields directly for
+nested Cournot. See the market models section for joint pricing.}
 \item{ownerPre}{Optional vector of firm IDs, one per product across all
 markets. Name it by unique product ID or supply it in product row order.
 Use the same firm ID for common control. If the product table also has
@@ -154,30 +140,8 @@ Add a \code{nests} column for nested Logit.}
 be inferred from observed retail and posted prices. Provide starting
 costs for these products, holding all other primitives fixed.}
 \item{...}{Named solver controls \code{tol} and \code{gain_tol}
-(default \code{1e-7}) and \code{maxit} (default 100). For networks specified from primitives, choose
-\code{solver = "newton"} (default), \code{"broyden"}, \code{"BB"}
-or \code{"fixed_point"}. The first two use \pkg{nleqslv}. The third uses
-\code{BB::BBsolve} with spectral method 2 and no simplex initialization.
-The last adds one quarter of the hyperbolic tangent of each normalized residual to
-the corresponding log price simultaneously. For Cournot it subtracts
-this adjustment because more sales imply a lower clearing price. Convergence of this iteration
-is not guaranteed. The chosen solver applies to the baseline and subsequent
-steps, with the same tolerance and economic checks. Diagnostics record the
-solver and the number of residual evaluations across starting points,
-excluding the final equilibrium and deviation checks.
-
-For general networks, \code{warm_start = TRUE} (default) carries solved
-prices forward between counterfactual steps. An existing control retains
-its specified starting price as a fallback, matched by control type, ID
-and supplier product. New controls start at the supplied prices. After a
-failed warm solve or rejected candidate the solver retries from the
-specified prices and repeats the economic checks. Set
-\code{warm_start = FALSE} in \code{specify_model} for a cold start at
-each step. This affects only numerical initialization. All firms still
-choose prices or final sales simultaneously. Inspect \code{chain_state(result)$diagnostics}
-for \code{start} (\code{"specified"}, \code{"previous"} or
-\code{"cold_retry"}), \code{warm_controls} (the number reused on the
-first attempt) and \code{retries} (messages from unsuccessful attempts).}
+(default \code{1e-7}), \code{maxit} (default 100), \code{solver} and
+\code{warm_start}. See the solver controls section for choices.}
 \item{connect}{New edge rows. A \code{share} can replace a weight or
 mean utility. It is a CES spending share or Logit unit share at reference
 prices, before simultaneous shocks. Use \code{reference_price} to
@@ -198,144 +162,142 @@ Separation restores its saved external terms.}
 baseline for a path, instead of the last solved state.}
 }
 \details{
-Market selectors apply independently to final sales at any depth, including
-products also used as inputs. The default is simultaneous Logit Bertrand. For product \eqn{j} in market \eqn{m}, mean utility is
-\eqn{\delta_j - \alpha_m p_j}. Multiply its Logit share by market
-\code{size} to obtain final sales. The optional outside good has zero
-mean utility. Firm IDs determine which products' profits enter each
-firm's pricing objective across markets.
+Use \code{specify_model()} with supplied demand, cost and sourcing
+primitives. To recover selected physical costs from observed retail
+and posted input prices, pass those product IDs as \code{recover} to
+\code{calibrate_model()}. This solves a linear system and checks
+identification and consistency. Supply auction product costs directly.
 
-Under CES, each product's expenditure share times \code{size} divided
-by its price gives physical sales. The optional outside good has unit
-price and unit weight. In a market selling only to final customers,
-both expenditure and unit shares include that good in their denominator.
-Compensating variation equals initial expenditure times the proportional
-change in the CES price index, positive for a price index increase.
+For observed two-tier bargaining, set \code{estimate = TRUE} and
+pass an observations table to \code{calibrate()} or
+\code{calibrate_model()}. See \code{\link{network_bargaining}}.
+}
+\section{Market models}{
+\describe{
+  \item{Logit}{Multiply the Logit share by \code{size} to obtain
+  final sales. The optional outside good has zero mean utility. When
+  comparing surplus without an outside good, use the same utility
+  normalization across scenarios.}
+  \item{CES}{Multiply the expenditure share by \code{size} and divide
+  by price to obtain physical sales. The optional outside good has unit
+  price and weight. For a final-only market it enters both expenditure
+  and unit shares. Compensating variation is initial expenditure times
+  the proportional change in the price index.}
+  \item{Second-score auctions}{A bid equals physical cost plus the cost
+  of the input bundle. Logit shares evaluated at bids are winning
+  probabilities. With owner win probability \eqn{S}, expected markup
+  conditional on winning is \eqn{-\log(1-S)/(\alpha S)}. Buyer surplus
+  equals inclusive value less expected bidder rents. During bargaining,
+  a transfer deviation holds wins and payments fixed. Disagreement
+  recomputes wins with surviving payments fixed.}
+  \item{Cournot}{Final firms choose sales. In deviations and failed
+  negotiations, surviving rivals hold quantities fixed and prices
+  clear the market again.}
+}
 
-The category field \code{model} selects substitution among input suppliers.
-The edge field \code{conduct} governs input pricing. Upstream demand
-combines purchases by downstream products with any final sales.
-A dual-use market's supply selector applies to final sales. Use edge
-conduct for the intermediate sales. For observed bargaining data see
-\code{\link{network_bargaining}}.
+Market selectors apply to final sales, including products sold both to
+consumers and as inputs. Use edge \code{conduct} for intermediate sales.
 
-For second-score auctions, bids use physical cost plus the cost of the
-input bundle. Logit shares evaluated at bids are winning probabilities.
-With owner win probability \eqn{S}, the expected markup conditional on
-winning is \eqn{-\log(1-S)/(\alpha S)}. Buyer surplus is the inclusive
-value less expected bidder rents. Posted offers affect bids and payments
-through input costs. As in the calibrated bargaining model, bilateral
-negotiations hold auction wins and payments fixed during a transfer
-deviation. Disagreement recomputes wins with surviving payments fixed.
-No downstream bidder solves a new pricing problem during this calculation.
+For joint pricing use \code{coordination::coalition_spec("logit", c("x", "y"))}
+with all final product IDs of the participating owners in that market.
+The group sets those prices to maximize members' combined network
+profits. Other decisions remain separate. Joint pricing leaves ownership
+and contract terms unchanged. It does not test whether firms can sustain
+the agreement over time. For custom final demand,
+derivatives and disjoint Bertrand groups, see
+\code{antitrust::network_model()}.
+}
+\section{Sourcing and contracts}{
+An \code{igraph} arc runs from supplier market to buyer market. Use
+vertex names for market IDs, with \code{id} attributes or vertex
+numbers as fallbacks. Set \code{size}, \code{alpha} and \code{outside}
+as vertex attributes in the units of the market table.
 
-An \code{igraph} arc goes from supplier market to buyer market. Use
-vertex names as market IDs, or vertex attribute \code{id} if unnamed.
-Otherwise the IDs are vertex numbers converted to strings. Set \code{size},
-\code{alpha} and \code{outside} as vertex attributes using the same units
-as in a market table. Use \code{NA} for size and slope at input-only vertices.
-A simple arc can carry several product-specific contracts. Product edges
-must cover exactly the supplied market arcs. To embed all contracts, use
-one arc per contract with the fields of \code{edges} as edge attributes
-and omit the edge table. Parallel attributed arcs require distinct IDs.
-If both representations carry economic fields their values must agree.
-A graph never supplies missing prices, production parameters or firm IDs.
-See \code{\link{ownership_graph}} for an example.
+The edge table must cover exactly the supplied market arcs. To embed
+the contracts in the graph, supply one arc per contract and set its
+edge attributes. Parallel contracts need distinct IDs. Graph attributes
+and fields in any supplied tables must agree.
 
-Check each required category for each Bertrand or Cournot buyer. If one firm controls all
-live posted quotes and no other sourcing alternative is available, it
-can raise every quote together. With final prices held fixed during that
-deviation, the buyer still requires the input if its volume stays
-positive and bounded away from zero. The solver checks for a path of
-fixed requirements to final sales that survive the increase. A common
-quote may affect downstream auction awards and eliminate that demand. Two brands owned by one supplier do not provide
-independent competition. Consider an independent substitute, a fixed
-outside quote (\code{conduct = "outside"}) or a negotiated contract
-when the economic setting supports it. An outside good for consumers
-alone does not resolve captive input demand. Recheck after mergers and
-link removals. Passing this screen does not guarantee an equilibrium.
+Keep one row per input, buyer product and category. Losing an essential
+input shuts down the buyer's output and can propagate lost supply.
+Inactive links keep their starting prices for restoration but leave the
+solved price vector.
 
-Each source can supply many products. Repeating the same input, output and
-category is rejected to prevent a duplicated contract creating artificial
-variety. Losing an essential input shuts down that product and propagates
-lost supply. Stored prices on inactive links are starting values for
-restoration. Only live controls enter the solved price vector.
+A firm with every live posted quote for a required input may be able
+to raise them jointly while final demand stays positive. Consumer
+substitution offers no constraint when retail prices are held fixed
+during the deviation. An independent supplier, an outside quote or a
+negotiated contract can provide an alternative. When an input quote
+changes auction awards, that channel can constrain the deviation.
+Recheck sourcing after mergers and exits. The solver's screen
+checks for unbounded posted quotes.
+}
+\section{Counterfactuals}{
+Apply \code{simulate(fit, proposal)}. Use \code{chain_change()} to change
+network links and \code{counterfactual()} for ownership, costs, product exit
+or tariffs. Tariffs use edge IDs and a rate of zero removes the tariff.
+Cost changes are additive for final auction products and proportional
+for other products. Name ownership changes by product ID or supply the
+complete vector in current row order.
 
-Use \code{specify_model} to solve from supplied primitives. With posted
-prices, \code{calibrate_model} instead solves the linear system in the
-specified unknown costs at observed prices and rejects unidentified or
-inconsistent inversions. Supply auction product costs directly. Supply demand slopes, mean utilities, category
-requirements and sourcing primitives in both cases.
-For two-tier bargaining, use \code{estimate = TRUE} and
-\code{calibrate(spec, observations)} or equivalently
-\code{calibrate_model(spec, observations = observations)}. With no outside good,
-compare surplus changes using a common utility normalization.
+Use \code{\link{ownership_table}} to review ownership and contract changes
+before solving. Use \code{combine_counterfactuals()} to apply different
+edits in the same step or \code{add_step()} to solve in sequence.
+Simulate on a solved result or path to continue from that state.
 
-Use \code{simulate(fit, proposal)} with \code{chain_change} for network edits
-and \code{counterfactual} for ownership, cost changes,
-product exit or tariff levels named by edge. Unlisted edges retain their rates.
-Use zero for a tariff-free edge. Cost changes are additive
-for final auction products and proportional for other products. Use a named vector for
-incremental ownership changes or an unnamed vector for the full product
-table in current row order. Use named updates after exits. Preview changes
-with \code{\link{ownership_table}} before solving. Combine distinct fields with
-\code{combine_counterfactuals} or append steps with \code{add_step}.
-Apply another proposal to a solved result or path to resume. Each step
-retains the previous primitives unless explicitly changed. Solver
-diagnostics for general networks include finite deviation probes.
-For calibrated two-tier models use \code{\link{checkEquilibrium}} to
-inspect stationarity and applicable participation conditions. Passing them does not prove
-global optimality or uniqueness.
+General-network diagnostics include finite deviation probes. For
+calibrated two-tier models, \code{\link{checkEquilibrium}} reports
+stationarity and applicable participation checks.
+}
+\section{Solver controls}{
+\describe{
+  \item{\code{solver}}{Choose \code{"newton"} (default) or
+  \code{"broyden"} from \pkg{nleqslv}, \code{"BB"} from \pkg{BB},
+  or \code{"fixed_point"}. The last option updates controls from
+  normalized residuals. The solver and tolerances apply to the baseline
+  and subsequent steps. Diagnostics count residual evaluations across
+  starts, excluding the final equilibrium and deviation checks.}
+  \item{\code{warm_start}}{For general networks, \code{TRUE} carries
+  solved prices forward by control type, ID and supplier product.
+  New controls use the supplied prices. A failed warm solve retries
+  from the specified prices and repeats the economic checks.
+  Set \code{FALSE} to use specified prices for each step.}
+}
 
-For calibrated linked pairs, \code{compare} accepts a tier selection.
-For general networks, \code{compare} reports the final product basket and those products'
-operating profits. Scalar consumer welfare is available for a single final
-market. Use \code{chain_state} for market-specific surplus, network profits
-by owner and duties by input edge.
+Read \code{chain_state(result)$diagnostics} for \code{start}
+(\code{"specified"}, \code{"previous"} or \code{"cold_retry"}), the
+number of reused \code{warm_controls} and unsuccessful \code{retries}.
 }
 \section{Circular production}{
-With \code{circular = TRUE}, physical clearing takes place in strongly
-connected components of the live product graph. For fixed strategic
-prices the gross output vector solves \eqn{(I-H)q=y}, where
-\eqn{H_{ij}} is the requirement for input i per unit of output j and
-\eqn{y} is final demand. The equilibrium solver holds rival prices fixed
-and differentiates these equations through all return paths. The order
-of clearing has no effect on the timing of pricing decisions.
+With \code{circular = TRUE}, gross output solves \eqn{(I-H)q=y} within
+each cyclic block. \eqn{H_{ij}} is the amount of input i per unit of
+output j and \eqn{y} is final demand. Firms still choose prices
+simultaneously.
 
-Use \code{chain_flows(spec)} to evaluate the supplied terms alone. It checks
-productivity at these prices without requiring equilibrium, participation
-or feasible disagreements. To fit a strategic model, \code{specify_model}
-requires a sufficient productivity certificate over all price deviations
-for every live cycle and required disagreement. Failure to obtain a bound
-can occur even when the supplied prices allow finite production. The
-solver stops in that case. A lost essential input can instead shut down
-a product. Rewiring and each failed negotiation trigger fresh checks.
+\code{chain_flows()} checks physical clearing at the supplied prices.
+A strategic fit also requires a sufficient productivity bound
+for all live cycles and required disagreements. Rewiring or a failed
+negotiation triggers a new check. The condition can fail even when
+clearing is possible at the supplied prices.
 
-Inspect \code{chain_state(fit)$diagnostics$productivity} for each cyclic
-block. The certificate margin measures slack in a weighted contraction.
-Amplification is the maximum row sum of the inverse clearing matrix,
-\code{rcond} the reciprocal infinity-norm condition number, and
-\code{clearing_error} the scaled residual. Near the productivity boundary
-a well-conditioned block can still require enormous gross output.
-When checking a firm's deviations, the solver can eliminate production
-equations whose coefficients and final demand are fixed. Their outputs
-still respond through the circular system. The same price probes, joint
-deviations and curvature checks apply. Networks with second-score auctions
-and numerically sensitive reductions use full accounting instead.
-
-Circular mode uses sparse block systems but can store dense price
-derivatives. Use the default for large acyclic networks.
+Read \code{chain_state(fit)$diagnostics$productivity} by cyclic block.
+The certificate margin measures contraction slack, amplification is
+the maximum inverse clearing row sum, \code{rcond} is the reciprocal
+infinity-norm condition number and \code{clearing_error} is the
+scaled residual. A block near the productivity boundary can have
+large gross output even with a well-conditioned clearing system.
 }
 \value{
-\code{chain_flows} returns a list of conditional quantities, final sales,
-flows, profits, duties, delivered prices and surplus, plus auction payments
-when applicable and productivity diagnostics in circular mode.
-
-A \code{SupplyChainDAG} specification, a \code{SupplyChainFit} for
-the construction methods, a \code{Counterfactual} for \code{chain_change},
-or a list of solved quantities, flows, prices, profits, duties, surplus,
-diagnostics and the current chain for \code{chain_state}. Simulation returns
-a \code{SupplyChainResult} or a \code{CounterfactualPath}.
+\describe{
+  \item{\code{supply_chain()}}{A \code{SupplyChainDAG} specification.}
+  \item{\code{specify_model()}, \code{calibrate_model()}}{A \code{SupplyChainFit}.}
+  \item{\code{chain_change()}}{A \code{Counterfactual}.}
+  \item{\code{simulate()}}{A \code{SupplyChainResult} or \code{CounterfactualPath}.}
+  \item{\code{chain_state()}, \code{chain_flows()}}{Lists of quantities,
+  sales, shipments, prices, profits, duties and surplus. The state also
+  reports the current chain and diagnostics. Flows include auction
+  payments and productivity diagnostics when applicable.}
+}
 }
 \section{Reading a solved network}{
 Use \code{chain_state(path)} for the last state, \code{chain_state(path, pre = TRUE)}
@@ -376,18 +338,13 @@ g <- data.frame(product = "X", category = "can", model = "ces", elasticity = 4)
 e <- data.frame(id = letters[1:3], input = LETTERS[1:3], output = "X",
   category = "can", price = 1.6, weight = 1/3)
 fit <- specify_model(supply_chain(m, p, g, e))
-tariff <- counterfactual(tariff = c(a = .10), label = "Tariff")
-loss <- chain_change(disconnect = "c", label = "Supplier lost")
-path <- simulate(fit, add_step(tariff, loss))
-chain_state(path)$flows
-restore <- chain_change(restore = "c")
-ownership_table(path, restore)
-plan <- tariff |> add_step(loss) |> add_step(restore)
-full <- simulate(fit, plan)
-chain_state(antitrust::result_at(full, 2))$flows
-chain_state(full)$prices
-chain_state(full)$delivered["a"]
-chain_state(full)$diagnostics$max_residual
+
+# The drink still uses cans from A and B after supplier C leaves.
+result <- simulate(fit, chain_change(disconnect = "c"))
+before <- chain_state(result, pre = TRUE)
+after <- chain_state(result)
+rbind(before = c(drinkPrice = before$prices[["retail:X"]], before$flows),
+      after = c(drinkPrice = after$prices[["retail:X"]], after$flows))
 
 # Internal recycling. One quarter of each unit is used in production.
 market <- data.frame(id = "mill", size = 6, alpha = 1)

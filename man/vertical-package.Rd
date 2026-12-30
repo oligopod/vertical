@@ -7,37 +7,39 @@
 \title{Counterfactual Analysis of Supply Chain Mergers, Divestitures, and Trade Policy}
 \description{
 Compare wholesale and retail prices after horizontal, vertical or hybrid
-mergers. Use \code{ownership_table()} to check who owns each product at each
-tier before simulating a divestiture. The guide
-\code{vignette("divestitures", package = "vertical")} compares remedies at
-one or both tiers.
+mergers. The
+\code{vignette("linked-supply-chain-merger", package = "vertical")}
+starts with prices, shares and margins observed at two linked tiers.
+Use \code{calibrate()} to fit the model, \code{simulate()} to compare mergers and
+\code{update()} to recalibrate with revised observations.
 }
 \details{
-For a production network, use \code{supply_chain()} to specify markets and
-product-specific contracts or \code{fake_network()} to generate a network.
-Start with \code{vignette("getting-started", package = "vertical")}.
+\subsection{Divestitures and trade policy}{
 
-For a linked pair of markets, see \code{vignette("linked-supply-chain-merger", package = "vertical")},
-then \code{vignette("vertical-tariffs-quotas", package = "vertical")} for policy.
-These are available in bundles built with vignettes; the repository README
-also links readable source guides when rendered articles are not installed.
+Use \code{ownership_table()} to verify who owns each product at each tier.
+The
+\code{vignette("divestitures", package = "vertical")}
+compares remedies at one or both tiers. The
+\code{vignette("vertical-tariffs-quotas", package = "vertical")}
+applies tariffs and quotas to the calibrated market.
+}
 
-\code{calibrate()} recovers the linked state from observations; \code{simulate()} uses
-that fitted state; \code{update()} recalibrates revised observations. \code{specify()}
-and \code{respecify()} are unsupported for the registered vertical models.
-Policy promotion preserves the fit and uses vertical's solver; optional trade
-interoperability is not required for vertical tariff/quota calculations.
+\subsection{Supply networks}{
+
+Use \code{supply_chain()} to define markets and product-specific contracts or
+\code{fake_network()} to generate a network. The
+\code{vignette("getting-started", package = "vertical")}
+shows how a supplier loss changes the effect of a merger.
+
+These guides are available in bundles built with vignettes. The
+repository README also links to their source files.
+}
 }
 \seealso{
 \code{\link[=calibrate]{calibrate()}}, \code{\link[=supportedModels]{supportedModels()}}, \code{\link[=as_vertical_trade_fit]{as_vertical_trade_fit()}}
 }
 \author{
 \strong{Maintainer}: Charles Taragin \email{ctaragin+antitrustr@gmail.com}
-
-Authors:
-\itemize{
-  \item Charles Taragin \email{ctaragin+antitrustr@gmail.com}
-}
 
 }
 \keyword{internal}

@@ -341,11 +341,7 @@ estimator starts with one dedicated unit input per retail product.
 We assume a CES substitution elasticity of 3. With only one source per
 buyer the data cannot tell us how readily a buyer would switch.
 
-For seller Logit with supplied demand, the `supply_chain()` market table
-uses the positive magnitude `alpha` in $\delta - \alpha p$. The
-corresponding coefficient in the two-tier Logit model above is $-1$.
-Here `estimate = TRUE` leaves price sensitivity to be recovered from
-the observations.
+Here `estimate = TRUE` recovers price sensitivity from the observations.
 
 ```{r observed-network}
 markets <- data.frame(id = c("supply", "retail"), size = c(NA, 100))

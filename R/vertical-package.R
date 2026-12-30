@@ -1,25 +1,30 @@
 #' Counterfactual Analysis of Supply Chain Mergers, Divestitures, and Trade Policy
 #'
 #' Compare wholesale and retail prices after horizontal, vertical or hybrid
-#' mergers. Use `ownership_table()` to check who owns each product at each
-#' tier before simulating a divestiture. The guide
-#' `vignette("divestitures", package = "vertical")` compares remedies at
-#' one or both tiers.
+#' mergers. The
+#' `vignette("linked-supply-chain-merger", package = "vertical")`
+#' starts with prices, shares and margins observed at two linked tiers.
+#' Use `calibrate()` to fit the model, `simulate()` to compare mergers and
+#' `update()` to recalibrate with revised observations.
 #'
-#' For a production network, use `supply_chain()` to specify markets and
-#' product-specific contracts or `fake_network()` to generate a network.
-#' Start with `vignette("getting-started", package = "vertical")`.
+#' ## Divestitures and trade policy
 #'
-#' For a linked pair of markets, see `vignette("linked-supply-chain-merger", package = "vertical")`,
-#' then `vignette("vertical-tariffs-quotas", package = "vertical")` for policy.
-#' These are available in bundles built with vignettes; the repository README
-#' also links readable source guides when rendered articles are not installed.
+#' Use `ownership_table()` to verify who owns each product at each tier.
+#' The
+#' `vignette("divestitures", package = "vertical")`
+#' compares remedies at one or both tiers. The
+#' `vignette("vertical-tariffs-quotas", package = "vertical")`
+#' applies tariffs and quotas to the calibrated market.
 #'
-#' `calibrate()` recovers the linked state from observations; `simulate()` uses
-#' that fitted state; `update()` recalibrates revised observations. `specify()`
-#' and `respecify()` are unsupported for the registered vertical models.
-#' Policy promotion preserves the fit and uses vertical's solver; optional trade
-#' interoperability is not required for vertical tariff/quota calculations.
+#' ## Supply networks
+#'
+#' Use `supply_chain()` to define markets and product-specific contracts or
+#' `fake_network()` to generate a network. The
+#' `vignette("getting-started", package = "vertical")`
+#' shows how a supplier loss changes the effect of a merger.
+#'
+#' These guides are available in bundles built with vignettes. The
+#' repository README also links to their source files.
 #'
 #' @seealso [calibrate()], [supportedModels()], [as_vertical_trade_fit()]
 #' @keywords internal

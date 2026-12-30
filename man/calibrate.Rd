@@ -21,11 +21,11 @@ calibrate(
 )
 }
 \arguments{
-\item{demand}{A demand-system name, a \code{vertical_model_spec} or a \code{\link{supply_chain}} graph.}
+\item{demand}{A demand-system name, a \code{vertical_model_spec} or a \code{\link[=supply_chain]{supply_chain()}} graph.}
 
 \item{conduct}{The vertical conduct name; omitted when \code{demand} is a model
 specification. For a graph, pass the observations table here or as
-\code{observations} in \code{...}. See \code{\link{network_bargaining}}.}
+\code{observations} in \code{...}. See \link{network_bargaining}.}
 
 \item{prices, shares, margins}{Observed retail prices, unit shares (win probabilities
 for second-score auctions) and proportional retail margins net of
@@ -41,38 +41,11 @@ entry per share. Prices and shares are finite, with shares in (0, 1].}
 \item{variant}{The vertical model variant, either \code{"standard"} or
 \code{"auction2nd"}. Second-score auctions require \code{chain_level = "full"}.}
 
-\item{...}{Upstream observations and model options passed to
-\code{\link[=vertical.barg]{vertical.barg()}}. \code{pricesUp}, \code{marginsUp}, and \code{ownerPreUp} are required.
-Use unique names. Unknown options and empirical \code{diversions} are rejected.
-For nested Logit pass \code{nests}. See \code{\link[=vertical.barg]{vertical.barg()}} for
-identification requirements. Read the fitted scales from
-\code{fit@parameters$down$sigma} and the mode from \code{fit@diagnostics$nesting}.
-When estimating scales, \code{fit@diagnostics$nesting_identification} reports
-the initial scales and the singular values and condition number of the
-fitted retail markup Jacobian in log inverse price sensitivity and log
-scales. Larger condition numbers suggest weaker separation of parameters.
-\code{summary(fit)$diagnostics$bargaining} gives the original pool,
-negotiated status, informative equations, support, fitted retailer weight
-and binding limit for each product. Internal links have no bargaining
-equation. A binding weight remains a valid constrained estimate.
-Observed and recovered margins are in currency units. Supplier and
-retailer gains use the calibration inputs per lost unit. The residual
-subtracts retailer gain times (1 - weight) / weight from supplier gain.
-Compare this discrepancy with the separate equilibrium check at fitted costs.
-With complete negotiated supplier margins and Logit Bertrand demand
-(including supplied nest scales), calibration minimizes the joint sum of
-squared retail and bargaining residuals. At each trial demand slope it
-solves analytically for each bargaining pool's retailer weight, bounded
-between 0.01 and 0.99. A pool with zero exposure uses 0.5 by convention.
-For nested demand, \code{control.slopes$maxit} limits interval subdivisions
-(default 1500). Calibration stops if the loss bound cannot be verified.
-Use \code{control.slopes = list(profile = FALSE)} to reproduce the historical
-numerical optimizer. Auctions, estimated nest scales and missing negotiated
-supplier margins retain their existing methods.
-With missing negotiated margins, \code{fit@diagnostics$sparse} records
-observed and fitted unit markups, scaled residuals, Jacobian rank and
-conditioning, and binding bounds. Local identification does not imply
-global uniqueness. Equilibrium checks assess a separate property.}
+\item{...}{Upstream observations and options passed to \code{\link[=vertical.barg]{vertical.barg()}}.
+Supply \code{pricesUp}, \code{marginsUp} and \code{ownerPreUp} for a linked pair and
+\code{nests} for nested Logit. Use unique option names. The function rejects
+unknown options and empirical \code{diversions}. See \code{\link[=vertical.barg]{vertical.barg()}} for
+identification requirements.}
 
 \item{sigma}{Supply one unnamed scale in (0, 1] or a numeric vector named
 by nest, including every non-singleton nest. One gives flat Logit.
@@ -110,6 +83,46 @@ scenario, pass the fit to \code{\link[antitrust:simulate]{antitrust::simulate()}
 \description{
 Calibrate a vertical bargaining model
 }
+\section{Calibration diagnostics}{
+
+\itemize{
+\item \strong{Bargaining.} Read \code{summary(fit)$diagnostics$bargaining} for each
+product's pool, support, informative equations, fitted retailer weight
+and binding limits. Internal links have no bargaining equation.
+Observed and fitted margins are in currency units. The bargaining
+residual subtracts retailer gain times \code{(1 - weight) / weight} from
+supplier gain, with both gains per lost unit. A binding weight remains
+a valid constrained estimate.
+\item \strong{Nesting.} Read fitted scales from \code{fit@parameters$down$sigma} and
+the mode from \code{fit@diagnostics$nesting}. When scales are estimated,
+\code{fit@diagnostics$nesting_identification} gives initial scales and
+the singular values and condition number of the markup Jacobian.
+Large condition numbers suggest weak separation of scales and price
+sensitivity.
+\item \strong{Missing supplier margins.} Read \code{fit@diagnostics$sparse} for
+observed and fitted markups, scaled residuals, Jacobian rank and
+conditioning, and binding bounds. This checks local identification.
+}
+
+Use \code{\link[=checkEquilibrium]{checkEquilibrium()}} separately to test the equilibrium conditions
+at the fitted costs.
+}
+
+\section{Profiled calibration}{
+
+For Logit Bertrand demand with complete negotiated supplier margins and any
+nest scales supplied, the fit minimizes the sum of squared retail and
+bargaining residuals. At each trial demand slope it calculates each
+pool's retailer weight subject to bounds of 0.01 and 0.99. A pool with
+zero exposure uses 0.5.
+
+For nested demand, \code{control.slopes$maxit} limits the number of interval
+subdivisions (default 1500). The fit stops if it cannot verify the loss
+bound. Set \code{control.slopes = list(profile = FALSE)} to reproduce the
+historical numerical optimizer. Auctions, estimated nest scales and
+missing negotiated margins use separate calibration methods.
+}
+
 \examples{
 shares <- c(.15, .20)
 markup <- 1 / (1 - shares)

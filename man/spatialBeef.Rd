@@ -44,64 +44,65 @@ plants bid more aggressively because they no longer benefit when a
 competing plant under the same owner wins the cattle.
 }
 \details{
-The data impute sales for 572 counties by allocating the difference
-between each state total and its disclosed county sales equally across
-its suppressed counties. The sample excludes Alaska and states with
-suppressed totals. Distances between Census internal points for counties
-and plant towns give 34,625 eligible links within 650 great-circle miles,
-versus 34,669 in the paper. The links describe possible trades. Actual
-shipments are unobserved. Positive capacities from supplementary Table S1
-total 106,334.5 head per day versus 106,565 in Table 1.
+The county exercise holds processing costs fixed and sells all cattle
+to plants within 650 great-circle miles. It abstracts from indexed
+contracts. Each eligible plant is more than 100 miles away, so the
+paper's transport assumptions give the same 96.5 percent weight
+retention for all shipments. With a common retention rate and no outside
+option, a constant minus the retained-weight bid can act as a selling
+price in the Logit model. A higher bid lowers that transformed price.
 
-Using the published parameters and weighting by total purchases, the
-national reconstruction gives a mean bid of 145.93 dollars per live
-hundredweight and a mean haul of 97.4 miles. The paper reports 142.66
-dollars and 152 miles. Those gaps remain unresolved.
+\strong{National data.} County sales are imputed where suppressed by dividing
+the undisclosed state total equally among its suppressed counties. Alaska
+and states with suppressed totals are excluded. The reconstructed
+34,625 links describe potential trades. The national audit compares
+predicted bids and hauling distances with the paper and records
+remaining differences.
 \href{https://github.com/oligopod/vertical/blob/main/data-raw/spatialBeef.md}{National reconstruction, alternative weights and reproduction commands}.
-
-The county example fixes processing costs, omits indexed contracts and
-allocates all cattle to eligible plants. Each eligible plant is at least
-100 miles away and retains 96.5 percent of live weight under the paper's
-transport assumptions. Using five minus the retained-weight bid as a
-selling price preserves shares and scales profits by a common positive
-factor. The offset of five is arbitrary. This transformation depends on
-the absence of an outside option and equal weight retention across plants.
 }
 \examples{
 x <- spatialBeef
-xyz <- function(d) {
-  y <- d$lat * pi / 180
-  a <- d$lon * pi / 180
-  cbind(cos(y) * cos(a), cos(y) * sin(a), sin(y))
-}
-county <- subset(x$counties, id == "31123")
-# Great-circle distances use the Earth's mean radius in miles.
-miles <- 3958.76 * acos(drop(tcrossprod(xyz(x$plants), xyz(county))))
-i <- which(miles <= 650)
-stopifnot(min(miles[i]) >= 100)
-p <- x$plants[i, ]
-r <- .965
-# Apply the published freight rate per retail pound-mile, adjusted for shrinkage.
-value <- x$wholesale - x$cost - x$costIncrement[p$plant] -
-  .00040583 * miles[i] / r
-offset <- 5
+county <- subset(x$counties, place == "Morrill County" & state == "NE")
+# Great-circle distance from the county point to each plant town.
+radians <- pi / 180
+near <- cos(radians * county$lat) * cos(radians * x$plants$lat)
+north <- sin(radians * (x$plants$lat - county$lat) / 2)^2
+east <- sin(radians * (x$plants$lon - county$lon) / 2)^2
+earthRadiusMiles <- 3958.76
+miles <- 2 * earthRadiusMiles * asin(sqrt(north + near * east))
+eligible <- miles <= 650
+p <- x$plants[eligible, ]
+
+# The paper's long-haul shrink and freight rate per retail pound-mile.
+retention <- 0.965
+freightRate <- 0.00040583
+freight <- freightRate * miles[eligible]
+value <- retention * (x$wholesale - x$cost - x$costIncrement[p$plant]) - freight
+# A common offset keeps transformed costs positive.
+offset <- max(value) + 1
+cost <- offset - value
 markets <- data.frame(id = "cattle", size = 1, alpha = x$alpha, outside = FALSE)
-# The 0.025 markup supplies a starting value for the price solver.
 products <- data.frame(id = p$plant, market = "cattle", owner = p$firm,
-                       cost = offset - r * value, price = offset - r * value + .025,
-                       delta = 0, row.names = NULL)
+                       cost = cost, price = cost + 1 / x$alpha, delta = 0,
+                       row.names = NULL)
 fit <- specify_model(supply_chain(markets, products))
-plan <- counterfactual(ownership = setNames(p$plant, p$plant))
-apart <- simulate(fit, plan)
-# Reverse the price transformation and use the paper's 41.7 conversion
-# factor to report bids in dollars per live hundredweight.
+separate <- simulate(fit, counterfactual(ownership = setNames(p$plant, p$plant)))
+
+# Convert back to bids using the paper's 41.7 retail pounds per live cwt.
+retailPoundsPerCwt <- 41.7
 bids <- function(z) {
   price <- chain_state(z)$prices[paste0("retail:", p$plant)]
-  unname(41.7 * (offset - price) / r)
+  unname(retailPoundsPerCwt * (offset - price) / retention)
 }
-head(data.frame(p[c("firm", "city", "state")],
-                common = round(bids(fit), 2), separate = round(bids(apart), 2),
-                row.names = NULL))
+commonBid <- bids(fit)
+separateBid <- bids(separate)
+increase <- separateBid - commonBid
+# All bids and increases are dollars per live hundredweight.
+result <- data.frame(p[c("firm", "city", "state")],
+                     common = round(commonBid, 2),
+                     separate = round(separateBid, 2),
+                     increase = round(increase, 2), row.names = NULL)
+result[order(increase, decreasing = TRUE), ]
 }
 \references{
 Moschini and Smith. Spatial price competition and buyer power in the

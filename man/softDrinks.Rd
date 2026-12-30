@@ -33,16 +33,18 @@ PepsiAmericas in 2010. Product labels \code{C}, \code{D} and \code{P}
 denote Coca-Cola, Dr Pepper and Pepsi brands, including diet variants.
 }
 \details{
-With a 5 percent concentrate margin, the model predicts that Coke's
-price falls about 1.2 percent and Dr Pepper's rises only 0.1 percent.
-The study estimates a 1.1 percent decrease and a 2.2 percent increase.
-The small own-brand gap reflects the choice of margin. Increasing
-that margin to 32 percent predicts a much larger fall for Coke.
+A higher assumed concentrate margin gives the integrated bottler
+more room to cut its own-brand prices. In the Coke case, relative to
+Pepsi, a 5 percent margin predicts a 1.18 percent cut for Coke and a
+0.12 percent increase for Dr Pepper. At a 32 percent margin the same
+model predicts a 7.47 percent cut and a 0.81 percent increase.
 
-The comparisons use different benchmarks. The model measures changes
-relative to the other cola brand. The study uses products bottled by
-nonintegrated bottlers in the same store. The table converts both sets
-of log changes to percentages.
+The study estimates effects relative to products sold by nonintegrated
+bottlers in the same store. For Coke's integration it reports -1.1
+log points for Coke and +2.2 log points for Dr Pepper, where one log
+point is 100 times a change in log price. The model uses the rival cola
+as its comparison and the example reports the estimates in separate
+tables.
 
 The model uses treated pre-integration means for each regular and diet
 pair. It fits a single Logit price slope by least squares to six published
@@ -55,11 +57,10 @@ initial fees at each assumed upstream margin.
 After integration the acquirer owns all four bottler products.
 Its own concentrate transfers at cost, and the two Dr Pepper fees remain
 negotiated. The five percent margin (\code{matched}) was chosen to
-approximate the published own-brand responses, so the own-brand comparison
-reflects that calibration choice. Other margins show sensitivity to the
-assumed margin while preserving premerger prices and shares. The targets
-are within-store estimates from scanner data. The model uses representative
-averages in place of the scanner panel, regression weights and fixed effects.
+approximate the published own-brand responses. That margin gives a much
+smaller increase for Dr Pepper than the study reports, under their
+respective comparison groups. The higher margin holds premerger
+prices and shares fixed and illustrates the sensitivity of both effects.
 }
 \examples{
 effects <- function(x, brand) {
@@ -69,22 +70,26 @@ effects <- function(x, brand) {
   post <- vertical::simulate(fit, deal)
   d <- softDrinks$inputs
   ids <- paste0("retail:", d$id)
-  dl <- 100 * log(chain_state(post)$prices[ids] / chain_state(fit)$prices[ids])
-  by_brand <- tapply(dl, d$firm, mean)
-  comparison <- setdiff(c("C", "P"), brand)
-  c(own = by_brand[[brand]], dr = by_brand[["D"]]) - by_brand[[comparison]]
+  ratios <- chain_state(post)$prices[ids] / chain_state(fit)$prices[ids]
+  # Each brand's change is the geometric mean across regular and diet.
+  by_brand <- tapply(ratios, d$firm, function(x) sqrt(prod(x)))
+  rival <- setdiff(c("C", "P"), brand)
+  100 * (c(acquirer = by_brand[[brand]], drPepper = by_brand[["D"]]) /
+           by_brand[[rival]] - 1)
 }
-compareBottlers <- function(deal, brand) {
-  target <- softDrinks$targets[softDrinks$targets$brand == brand, c("own", "dr")]
+model_changes <- function(deal, brand) {
   cases <- softDrinks[[deal]][c("matched", "intermediate")]
-  predictions <- vapply(cases, effects, numeric(2), brand = brand)
-  pct <- 100 * expm1(cbind(unlist(target), predictions) / 100)
-  dimnames(pct) <- list(c("Acquirer", "Dr Pepper"),
-                        c("studyPct", "margin5Pct", "margin32Pct"))
-  round(pct, 2)
+  result <- vapply(cases, effects, numeric(2), brand = brand)
+  colnames(result) <- c("margin5Pct", "margin32Pct")
+  round(result, 2)
 }
-# Model changes are relative to the other cola brand. The paper uses nonintegrated bottlers.
-list(Coke = compareBottlers("Coke", "C"), Pepsi = compareBottlers("Pepsi", "P"))
+# Model effects in percent, relative to the rival cola.
+list(Coke = model_changes("Coke", "C"), Pepsi = model_changes("Pepsi", "P"))
+
+# Study estimates in log points, relative to nonintegrated bottlers.
+with(softDrinks$targets, data.frame(
+  acquirer = c(C = "Coke", P = "Pepsi")[brand],
+  acquirerLogPoints = own, drPepperLogPoints = dr, row.names = NULL))
 }
 \references{
 Luco and Marshall (2020). The Competitive Impact of Vertical

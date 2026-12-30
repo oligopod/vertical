@@ -26,11 +26,6 @@ camera give it a 1.5 unit willingness-to-pay advantage at each brand.
 All four cameras have the same base production cost. Basic sensors
 are included in that cost. The advanced component costs extra.
 
-For seller Logit, `supply_chain()` takes the positive price sensitivity
-`alpha` in $\delta - \alpha p$. Here `alpha = 1` corresponds to a
-signed price coefficient of $-1$ in ordinary seller Logit in `antitrust`
-and in [two-tier Logit bargaining calibration](linked-supply-chain-merger.html).
-
 ```{r}
 library(vertical)
 markets <- data.frame(id = c("sensors", "cameras"),

@@ -26,11 +26,6 @@ auction with Logit scores. Each bidder offers at unit cost. Its expected
 payment conditional on winning depends on competing bids and the
 outside option.
 
-In the shops' seller Logit demand, `supply_chain()` takes a positive
-`alpha` in $\delta - \alpha p$. Here `alpha = 1` corresponds to a
-signed price coefficient of $-1$ in ordinary seller Logit in `antitrust`
-and in [two-tier Logit bargaining calibration](linked-supply-chain-merger.html).
-
 ```{r}
 library(vertical)
 m <- data.frame(id = c("rubber", "tires", "shops", "tenders"),
@@ -122,25 +117,6 @@ quantity_fit <- specify_model(supply_chain(quantity_markets, p, g, e, ownerPre =
 rbind(Bertrand = read_market(fit), Cournot = read_market(quantity_fit))
 ```
 
-Alternatively, reuse model selections from `antitrust`. The following
-reconstructs the original market table. The network computes owner profits
-across markets. It never solves the shops in isolation.
-
-```{r}
-models <- list(shops = antitrust::model_spec("logit_nests", "bertrand"),
-               tenders = antitrust::model_spec("logit", "auction2nd"))
-inputs <- m
-inputs$demand <- NA_character_
-inputs$supply[3:4] <- NA_character_
-stopifnot(identical(net, supply_chain(inputs, p, g, e, ownerPre = p$id, models = models)))
-```
-
-For flat Logit shops use `antitrust::model_spec("logit", "cournot")`
-and omit nest and sigma. An input market can use `"bargain"` with
-buyer power on each negotiated edge. Upstream quantity commitments
-still require a separate conditional game. A buyer could reduce output
-below its committed purchases, requiring a rule for excess deliveries.
-
 ## What if two shops price jointly?
 
 Keep the same owners, nests, contracts and tender rules. Suppose the
@@ -152,8 +128,7 @@ if (requireNamespace("coordination", quietly = TRUE)) {
   agreement <- coordination::coalition_spec("logit_nests", c("road", "city"))
   joint <- supply_chain(m, p, g, e, ownerPre = p$id,
                         models = list(shops = agreement))
-  independent <- specify_model(supply_chain(m, p, g, e, ownerPre = p$id))
-  cbind(independent = chain_state(independent)$prices,
+  cbind(independent = chain_state(fit)$prices,
         joint = chain_state(specify_model(joint))$prices)
 }
 ```
