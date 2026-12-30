@@ -44,7 +44,7 @@ jobs:
           use-public-rspm: true
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::pkgdown, any::knitr, any::rmarkdown, any::bookdown, any::ggplot2, any::MASS, any::trade
+          extra-packages: any::pkgdown, any::knitr, any::rmarkdown, any::bookdown, any::ggplot2, any::MASS, github::oligopod/trade@dae44c2a0f1b8b350dc47a0c72b3d8946a862959
           dependencies: '"hard"'
       - run: R CMD INSTALL .
       - run: Rscript -e 'stopifnot(packageVersion("trade") >= "0.9.1.9013")'
