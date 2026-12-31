@@ -175,6 +175,7 @@
 .network_advance <- function(model, changes, cumulative, dots) {
   cumulative <- .vertical_step_costs(model, cumulative, changes$costs)
   active <- .vertical_exit_subset(model, changes$exit)
+  model <- .vertical_quality(model, changes$quality, active)
   model <- .network_policy_step(model, changes, active, cumulative)
   model <- .network_tier_step(model, changes$ownership, cumulative, active, dots)
   list(model = .vertical_attach_merger_metadata(model), cumulative = cumulative)

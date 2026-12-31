@@ -2,9 +2,17 @@
 #'
 #' These classes contain the vertical-specific upstream/downstream state while
 #' reusing the structural demand and bargaining classes supplied by antitrust.
+#' A standalone Logit object has no supplier contracts. A bargaining object
+#' alone lacks the retailer demand and pricing equations. The linked class
+#' stores both tiers and their joint ownership matrices.
 #'
 #' The `VertBarg2ndLogitNests` class is outside [supportedModels()].
 #' For a second-score auction use standard Logit demand.
+#' The legacy auction equations also use the outside price as the first
+#' post-scenario outside cost change. Set it to zero for a fixed outside
+#' alternative. Buyer loss restores changes in that reference, or in the
+#' reference bidder's cost when there is no outside option. Subsequent
+#' steps count only the change since the preceding solution.
 #'
 #' @slot up An antitrust `Bargaining` object containing upstream state.
 #' @slot down An antitrust `Logit`, `LogitNests`, `Auction2ndLogit`, or

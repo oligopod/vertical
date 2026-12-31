@@ -106,7 +106,7 @@ supportedModels <- function() {
       calibrator = entry$calibrator, calibrate = entry$calibrate,
       specify = entry$specify, simulate = entry$simulate,
       path = TRUE, ownership = TRUE, costs = TRUE, entry = FALSE, exit = TRUE,
-      quality = FALSE, tariff = TRUE, quota = entry$variant != "auction2nd",
+      quality = TRUE, tariff = TRUE, quota = entry$variant != "auction2nd",
       welfare = TRUE, validation = "stationarity", full_check = "none",
       stringsAsFactors = FALSE, row.names = entry$id
     )

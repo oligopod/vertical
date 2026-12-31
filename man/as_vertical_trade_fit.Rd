@@ -45,7 +45,8 @@ numeric vectors (scalars expand). Only zero tariffs and unconstrained
 quotas are accepted; apply new policy through \code{simulate()}.}
 
 \item{counterfactual}{An antitrust \code{Counterfactual} containing supported
-ownership, costs, tariff and quota changes.}
+ownership, costs, tariff and quota changes. Linked VerticalFit models
+also accept named downstream quality changes alongside policy.}
 
 \item{ownerPost}{A \code{Counterfactual} for the simulation method.}
 

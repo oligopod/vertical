@@ -15,7 +15,10 @@
 The validated counterfactual, invisibly.
 }
 \description{
-Ownership, cost changes and cumulative linked-product exit have defined
-vertical bargaining mechanics. A named ownership update addresses products
-active at the start of its step. Other fields fail explicitly.
+Ownership, costs, downstream quality and cumulative exit can change together.
+Name each quality change by the label of a surviving downstream product.
+A 5 percent increase adds log(1.05) to its utility intercept, multiplied
+by the within-nest dissimilarity for nested Logit. Successive changes
+compound. A new product requires a supplier, a retailer and contract terms.
+Use a new fit or an explicit network edit for entry.
 }

@@ -111,14 +111,38 @@
   model
 }
 
+# Work on the fixed roster. The embedded demand object keeps the same
+# pre-state attribute used by antitrust for shares, derivatives and CV.
+.vertical_quality <- function(model, quality, active) {
+  if (is.null(quality)) return(model)
+  down <- model@down
+  keys <- names(quality)
+  if (!is.numeric(quality) || !is.null(dim(quality)) || !length(quality) ||
+      is.null(keys) || anyNA(keys) || any(!nzchar(keys)) || anyDuplicated(keys) ||
+      any(!is.finite(quality) | quality <= -1))
+    stop("Use unique downstream labels and finite quality changes greater than -1.")
+  i <- match(keys, down@labels)
+  if (anyNA(i) || any(!active[i]) || anyDuplicated(down@labels))
+    stop("Quality changes require unique active downstream product labels.")
+  shift <- log1p(quality)
+  if (methods::is(down, "LogitNests"))
+    shift <- shift * down@slopes$sigma[as.character(down@nests[i])]
+  attr(down, "antitrust_meanval_pre") <- down@slopes$meanval
+  down@slopes$meanval[i] <- down@slopes$meanval[i] + shift
+  model@down <- down
+  model
+}
+
 .vertical_promote <- function(model) {
   .vertical_assert_model(model)
   attr(model, "vertical_pre_subset") <- model@down@subset
+  attr(model@down, "antitrust_meanval_pre") <- NULL
   if (model@supplyDown == "2nd") {
     # Antitrust applies the cumulative additive auction shock relative to
     # the outside option only in the post state. Preserve it for pre readers.
     d <- model@down
     reference <- if (is.na(d@normIndex)) d@priceOutside else d@mcDelta[d@normIndex]
+    attr(model, "vertical_auction_reference") <- reference
     attr(model, "vertical_auction_shift") <- d@slopes$alpha * (d@mcDelta - reference)
   }
   model@up@ownerPre <- model@up@ownerPost
@@ -191,7 +215,7 @@
   if (!methods::is(counterfactual, "Counterfactual"))
     stop("'counterfactual' must be a Counterfactual object")
   state <- object@model
-  allowed <- c("ownership", "costs", "exit", if (policy) c("tariff", "quota"))
+  allowed <- c("ownership", "costs", "exit", "quality", if (policy) c("tariff", "quota"))
   for (step in counterfactual@steps) {
     changes <- step@changes
     unsupported <- setdiff(names(changes), allowed)
@@ -202,6 +226,7 @@
     }
     owners <- .vertical_resolve_owner(state, changes$ownership)
     state@down@subset <- .vertical_exit_subset(state, changes$exit)
+    state <- .vertical_quality(state, changes$quality, state@down@subset)
     state@up@bargpowerPre <- .vertical_post_weights(
       state, owners$up, owners$down, state@down@subset)
     state@up@ownerPre <- owners$up
@@ -215,9 +240,12 @@
 
 #' Validate a vertical counterfactual
 #'
-#' Ownership, cost changes and cumulative linked-product exit have defined
-#' vertical bargaining mechanics. A named ownership update addresses products
-#' active at the start of its step. Other fields fail explicitly.
+#' Ownership, costs, downstream quality and cumulative exit can change together.
+#' Name each quality change by the label of a surviving downstream product.
+#' A 5 percent increase adds log(1.05) to its utility intercept, multiplied
+#' by the within-nest dissimilarity for nested Logit. Successive changes
+#' compound. A new product requires a supplier, a retailer and contract terms.
+#' Use a new fit or an explicit network edit for entry.
 #' @param object A calibrated `VerticalFit`.
 #' @param counterfactual A `Counterfactual` created by [counterfactual()].
 #' @return The validated counterfactual, invisibly.

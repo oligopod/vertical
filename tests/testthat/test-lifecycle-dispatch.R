@@ -9,13 +9,8 @@ test_that("vertical lifecycle dispatch is explicit", {
     validate_counterfactual(fit, counterfactual(ownership = owner_post)),
     counterfactual(ownership = owner_post)
   )
-  testthat::expect_error(
-    validate_counterfactual(
-      fit,
-      counterfactual(quality = stats::setNames(rep(1, 4L), x$labels))
-    ),
-    "does not support"
-  )
+  quality <- counterfactual(quality = stats::setNames(rep(.01, 4L), x$labels))
+  testthat::expect_identical(validate_counterfactual(fit, quality), quality)
   testthat::expect_error(
     validate_counterfactual(fit, counterfactual(capacity = rep(1, 4L))),
     "does not support"

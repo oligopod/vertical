@@ -1,6 +1,16 @@
+# Resolve the endpoint before slicing a market or adding wholesale prices.
+# Clear the attribute on this local view so inherited methods use the
+# adjusted utility exactly once.
+.vertical_demand_down <- function(down, pre) {
+  before <- attr(down, "antitrust_meanval_pre", exact = TRUE)
+  if (pre && !is.null(before)) down@slopes$meanval <- before
+  attr(down, "antitrust_meanval_pre") <- NULL
+  down
+}
+
 # A promoted auction must retain the previous step's winning probabilities.
 .vertical_auction_down <- function(object, pre) {
-  down <- object@down
+  down <- .vertical_demand_down(object@down, pre)
   if (pre) {
     shift <- attr(object, "vertical_auction_shift", exact = TRUE)
     if (!is.null(shift)) down@slopes$meanval <- down@slopes$meanval + shift
@@ -14,7 +24,7 @@
 .vertical_market <- function(object, pre) {
   .vertical_assert_model(object)
   up <- object@up
-  down <- object@down
+  down <- .vertical_demand_down(object@down, pre)
   active <- .vertical_active_subset(object, pre)
   slice <- function(x) x[active, active, drop = FALSE]
   od <- slice(ownerToMatrix(down, pre))
