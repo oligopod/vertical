@@ -23,12 +23,21 @@
   .vertical_policy_check(model, tariff, quota, quantity)
   capacities <- lapply(quota, .vertical_policy_capacity, quantity = quantity)
   zeros <- lapply(quota, function(x) rep(0, length(x)))
+  # A zero wedge does not restore the ordinary implied-markup equation.
+  if (model@chain_level == "wholesaler") {
+    warning("Wholesaler-only policy bargaining uses realized downstream profit at fixed ",
+            "retail prices instead of implied markups. Even zero tariffs can change ",
+            "merger prices. Compare policies using the same promoted fit.", call. = FALSE)
+  }
   state <- list(baseline_quantity = quantity,
     cumulative_costs = list(up = rep(0, n), down = rep(0, n)),
     tariffPre = tariff, tariffPost = tariff, quotaPre = quota,
     quotaPost = quota, capacityPre = capacities, capacityPost = capacities,
     shadowPre = zeros, shadowPost = zeros,
     solver = list(status = "source baseline", strategy = "promotion; no solve"))
+  if (model@chain_level == "wholesaler") {
+    state$bargaining_basis <- c(ordinary = "implied_markup", policy = "realized_profit")
+  }
   attr(model, "vertical_trade_policy") <- state
   model
 }

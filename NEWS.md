@@ -1,3 +1,7 @@
+# vertical 0.3.1.9041
+
+- Wholesaler-only promotion warns when bargaining switches to realized downstream profit at fixed retail prices. The policy state records the change for later inspection.
+
 # vertical 0.3.1.9039
 
 - Change downstream quality by label in linked flat and nested Bertrand

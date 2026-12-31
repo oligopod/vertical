@@ -1,7 +1,11 @@
 test_that("fixed policy prices are excluded from stationarity checks", {
   for (chain in c("retailer", "wholesaler")) {
     fit <- vertical_calibrate(chain_level = chain)
-    policy <- as_vertical_trade_fit(fit)
+    if (chain == "wholesaler") {
+      expect_warning(policy <- as_vertical_trade_fit(fit), "realized downstream profit")
+    } else {
+      expect_no_warning(policy <- as_vertical_trade_fit(fit))
+    }
     r <- simulate(policy, counterfactual(tariff = list(up = .03, down = .02)))
     checks <- checkEquilibrium(r)
     tier <- if (chain == "retailer") "down" else "up"
@@ -16,6 +20,10 @@ test_that("fixed policy prices are excluded from stationarity checks", {
       change <- counterfactual(ownership = list(up = rep("U1", 4)))
       ordinary <- simulate(fit, change)
       policy_result <- simulate(policy, change)
+      zero <- simulate(policy, counterfactual(ownership = list(up = rep("U1", 4)),
+                                              tariff = list(up = 0, down = 0)))
+      expect_equal(zero@up@pricePost, policy_result@up@pricePost)
+      expect_equal(zero@down@pricePost, ordinary@down@pricePost)
       expect_equal(ordinary@up@pricePost, c(224.7988, 228.5240, 224.7988, 228.5240),
         tolerance = 1e-6)
       expect_equal(policy_result@up@pricePost, c(71.41134, 70.87512, 75.74139, 75.20517),
@@ -175,7 +183,9 @@ test_that("promoted auctions retain survivor win probabilities and payments", {
   fit <- vertical_calibrate("second_score")
   for (exit in list(NULL, 3L)) {
     first <- counterfactual(exit = exit, costs = list(up = rep(0, 4), down = -.01 * 1:4))
-    path <- simulate(as_vertical_trade_fit(fit), add_step(first, tariff = list(up = .01)))
+    expect_message(
+      path <- simulate(as_vertical_trade_fit(fit), add_step(first, tariff = list(up = .01))),
+      "additive.*downstream")
     earlier <- result_at(path, 1)
     later <- result_at(path, 2)
     expect_equal(calcShares(later, TRUE), calcShares(earlier, FALSE))

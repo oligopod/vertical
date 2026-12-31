@@ -64,7 +64,10 @@ setClass("VerticalTradeFit", contains = "VerticalFit",
 #'   only the full chain is supported for auctions. Wholesaler-only Bertrand
 #'   policy bargaining uses realized downstream profit at fixed retail prices.
 #'   Even a neutral policy can therefore differ from ordinary wholesaler-only
-#'   bargaining, which uses implied markups. For auctions, downstream tariffs
+#'   bargaining, which uses implied markups. Promotion warns in this case.
+#'   To isolate a tariff effect, simulate both the zero tariff and the new
+#'   tariff with identical ownership on the same promoted fit.
+#'   For auctions, downstream tariffs
 #'   and finite quotas require an unimplemented allocation
 #'   derivation and fail explicitly.
 #' @seealso The runnable policy task in

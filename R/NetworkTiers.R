@@ -3,7 +3,7 @@
 # policy terms before this step. calcPrices selects the endogenous equations
 # and holds quotes at the other tier fixed for a partial equilibrium.
 .network_tier_step <- function(model, ownership = NULL, costs = NULL,
-                               exit = NULL, dots = list()) {
+                               exit = NULL, dots = list(), step_costs = costs) {
   .vertical_assert_model(model)
   if ("retailer_objective" %in% names(dots))
     stop("Select retailer_objective in calibrate() or update() before simulation.")
@@ -12,6 +12,10 @@
   .vertical_check_options(dots, allowed, "Vertical simulation")
   ownerPost <- .vertical_resolve_owner(model, ownership)
   mcDelta <- .vertical_validate_costs(model, costs)
+  if (model@supplyDown == "2nd" && any(step_costs$down != 0)) {
+    message("Second-score cost changes are proportional upstream and additive ",
+            "in currency per unit downstream.")
+  }
   if (any(mcDelta$up > 0, na.rm = TRUE) ||
       any(mcDelta$down > 0, na.rm = TRUE)) {
     warning("positive values of 'mcDelta' imply an INCREASE in marginal costs")
