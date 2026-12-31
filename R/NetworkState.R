@@ -164,9 +164,13 @@
     }
   }
   if (is.character(changes$exit)) {
-    idx <- match(changes$exit, c(e$id, ids))
-    if (anyNA(idx)) stop("Unknown linked exit")
-    changes$exit <- unique((idx - 1L) %% n + 1L)
+    positions <- vapply(changes$exit, function(key) {
+      rows <- unique((which(c(e$id, ids) == key) - 1L) %% n + 1L)
+      if (!length(rows)) stop("Unknown linked exit")
+      if (length(rows) > 1L) stop("Ambiguous linked exit: ", key)
+      rows
+    }, integer(1))
+    changes$exit <- unique(positions)
   }
   changes
 }

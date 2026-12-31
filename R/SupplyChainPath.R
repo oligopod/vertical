@@ -102,8 +102,7 @@ chain_change <- function(connect = NULL, disconnect = NULL, restore = NULL,
 
 .sc_validate_changes <- function(counterfactual, policy = NULL) {
   if (!is(counterfactual, "Counterfactual")) stop("Expected a Counterfactual")
-  # A resumed proposal may address a product added after the originating fit.
-  # Resolve IDs against the actual previous state at application time.
+  methods::validObject(counterfactual)
   allowed <- c("ownership", "costs", "tariff", "exit", "connect", "disconnect",
                "restore", "add_markets", "add_products", "add_categories",
                "drop_categories", "valuation")
@@ -116,7 +115,8 @@ chain_change <- function(connect = NULL, disconnect = NULL, restore = NULL,
 }
 
 setMethod("validate_counterfactual", "SupplyChainFit", function(object, counterfactual) {
-  .sc_validate_changes(counterfactual, object@model$policy)
+  .network_preview_chains(object, counterfactual, validate = TRUE)
+  invisible(counterfactual)
 })
 
 .sc_update_tariff <- function(edges, rate) {
@@ -136,6 +136,12 @@ setMethod("validate_counterfactual", "SupplyChainFit", function(object, counterf
   if (!is.null(changes$ownership)) p <- .network_owner_change(p, changes$ownership)
   for (field in intersect(c("costs", "exit"), names(changes))) {
     value <- changes[[field]]
+    if (field == "exit" && is.logical(value)) {
+      keep <- antitrust::align_market_vector(value, p$id, "exit")
+      if (anyNA(keep)) stop("Missing value in exit mask")
+      p$active <- p$active & unname(keep)
+      next
+    }
     ids <- if (field == "exit") value else names(value)
     i <- .sc_ids(ids, p$id, field)
     if (!all(chain$products$active[i])) stop("Inactive product in ", field)
@@ -202,7 +208,7 @@ setMethod("validate_counterfactual", "SupplyChainFit", function(object, counterf
 }
 
 setMethod("simulate_steps", "SupplyChainFit", function(object, last_result, steps, ...) {
-  validate_counterfactual(object, new("Counterfactual", steps = steps))
+  .network_preview_chains(last_result, new("Counterfactual", steps = steps), validate = TRUE)
   state <- chain_state(last_result)
   dots <- list(...)
   if (is.null(state$kernel))
@@ -249,7 +255,7 @@ setMethod("simulate_steps", "SupplyChainFit", function(object, last_result, step
 setMethod("simulate", "SupplyChainFit", function(object, ownerPost, ...) {
   if (is.list(ownerPost) && !is.null(object@model$kernel))
     ownerPost <- counterfactual(ownership = ownerPost)
-  validate_counterfactual(object, ownerPost)
+  if (!is(ownerPost, "Counterfactual")) stop("Expected a Counterfactual")
   solved <- simulate_steps(object, object, ownerPost@steps, ...)
   if (length(solved$results) == 1L) return(solved$results[[1L]])
   new("SupplyChainPath", initial = object, steps = ownerPost@steps,

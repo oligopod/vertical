@@ -5,8 +5,8 @@
   if (.vertical_consolidated(model))
     stop("Consolidated retail pricing does not support trade-policy promotion.")
   n <- length(model@down@prices)
-  tariff <- .vertical_policy_list(tariffPre, n, "tariff", "tariffPre")
-  quota <- .vertical_policy_list(quotaPre, n, "quota", "quotaPre")
+  tariff <- .vertical_policy_list(tariffPre, model, "tariff", "tariffPre")
+  quota <- .vertical_policy_list(quotaPre, model, "quota", "quotaPre")
   if (any(tariff$up != 0) || any(tariff$down != 0) ||
       any(is.finite(quota$up)) || any(is.finite(quota$down))) {
     stop("promotion is policy neutral: tariffPre must be zero and quotaPre must be Inf; apply new policies through simulate()")

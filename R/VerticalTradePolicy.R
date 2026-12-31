@@ -107,7 +107,8 @@ setGeneric("as_vertical_trade_fit", function(object, ...)
   value
 }
 
-.vertical_policy_list <- function(value, n, kind, name, current = NULL) {
+.vertical_policy_list <- function(value, model, kind, name, current = NULL) {
+  n <- length(model@down@labels)
   if (is.null(value)) {
     if (!is.null(current)) return(current)
     value <- list()
@@ -122,8 +123,11 @@ setGeneric("as_vertical_trade_fit", function(object, ...)
     if (is.null(value[[tier]]) && !is.null(current)) {
       result[[tier]] <- current[[tier]]
     } else {
-      result[[tier]] <- .vertical_policy_vector(value[[tier]], n, kind,
-        paste0(name, "$", tier))
+      field <- paste0(name, "$", tier)
+      x <- value[[tier]]
+      if (!is.null(names(x)))
+        x <- unname(antitrust::align_market_vector(x, methods::slot(model, tier)@labels, field))
+      result[[tier]] <- .vertical_policy_vector(x, n, kind, field)
     }
   }
   result
@@ -244,9 +248,9 @@ setMethod("as_vertical_trade_fit", "VerticalFit",
 .vertical_policy_update <- function(state, changes, subset, cumulative) {
   policy <- .vertical_policy_state(state)
   n <- length(subset)
-  policy$tariffPost <- .vertical_policy_list(changes$tariff, n, "tariff", "tariff",
+  policy$tariffPost <- .vertical_policy_list(changes$tariff, state, "tariff", "tariff",
     policy$tariffPost)
-  policy$quotaPost <- .vertical_policy_list(changes$quota, n, "quota", "quota",
+  policy$quotaPost <- .vertical_policy_list(changes$quota, state, "quota", "quota",
     policy$quotaPost)
   .vertical_policy_check(state, policy$tariffPost, policy$quotaPost,
     policy$baseline_quantity, subset)

@@ -33,6 +33,6 @@ jobs:
     with:
       # Exercise both providers before they reach R-universe.
       extras: >-
-        ${{ github.event.pull_request.number == 13
-            && 'github::oligopod/antitrust@08e45b8789492c25aa32fdbbeaa2074e09ee7057, github::oligopod/coordination@d9c0b37418d6fbdf39c6554bbbb0a4e31b1ba8fc'
+        ${{ github.event_name == 'pull_request' && github.head_ref == 'feature/fitted-counterfactuals'
+            && 'github::oligopod/antitrust@a15b3bae352ddf60e825860dcde61bd3efb47a49, github::oligopod/coordination@ade69b40a2a4f54ade6d075d8521c5b4a4600b7b, github::oligopod/trade@30477f5a51acaeffab511e9107abd726064593e6'
             || 'github::oligopod/trade@dae44c2a0f1b8b350dc47a0c72b3d8946a862959' }}
