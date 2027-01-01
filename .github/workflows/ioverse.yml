@@ -31,8 +31,4 @@ jobs:
   fast:
     uses: oligopod/ioverse/.github/workflows/fast.yml@main
     with:
-      # Exercise both providers before they reach R-universe.
-      extras: >-
-        ${{ github.event.pull_request.number == 13
-            && 'github::oligopod/antitrust@08e45b8789492c25aa32fdbbeaa2074e09ee7057, github::oligopod/coordination@d9c0b37418d6fbdf39c6554bbbb0a4e31b1ba8fc'
-            || 'github::oligopod/trade@dae44c2a0f1b8b350dc47a0c72b3d8946a862959' }}
+      extras: github::oligopod/trade@master

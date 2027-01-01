@@ -144,3 +144,14 @@ test_that("policy uses physical winner shares and nested disagreement quantities
   capped <- simulate(nested, counterfactual(tariff = tariff, quota = quota))
   policy_expect_kkt(chain_state(capped)$kernel, quota, c(15, 20, 12, 18), tariff)
 })
+
+test_that("linked graph validation carries tier restrictions across steps", {
+  graph <- policy_graph()
+  fit <- calibrate(graph$spec, graph$observations, trade = TRUE)
+  cap <- antitrust::model_capabilities(fit)
+  expect_equal(cap$status[cap$operation == "connect"], "unavailable")
+  cf <- add_step(counterfactual(tariff = c(e2 = .02)), quota = c(e1 = .8))
+  expect_error(validate_counterfactual(fit, cf), "same tier")
+  expect_error(validate_counterfactual(fit, add_step(counterfactual(exit = "d2"),
+                costs = c(d2 = .03))), "Inactive")
+})

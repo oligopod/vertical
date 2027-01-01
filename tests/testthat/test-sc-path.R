@@ -122,3 +122,19 @@ test_that("a bargaining link survives integration and divestiture", {
   comparison <- antitrust::compare(path, reference = "initial")
   expect_equal(comparison$delta[comparison$outcome == "consumer_welfare" & comparison$step == 2], 0, tolerance = 1e-6)
 })
+
+test_that("graph validation advances product and edge IDs without solving", {
+  fit <- specify_model(sc_example())
+  x <- antitrust::model_capabilities(fit)
+  expect_equal(x$status[x$operation == "connect"], "conditional")
+  keep <- c(X = TRUE, D = FALSE, C = TRUE, B = TRUE, A = TRUE)
+  first <- counterfactual(exit = keep)
+  expect_error(validate_counterfactual(fit, add_step(first, costs = c(D = -.02))), "Inactive")
+  expect_identical(chain_state(simulate(fit, first))$chain$products$active,
+                   c(TRUE, TRUE, TRUE, FALSE, TRUE))
+  edge <- data.frame(id = "new", input = "D", output = "X", category = "can",
+                     price = 1.6, share = .25)
+  cf <- add_step(chain_change(connect = edge), tariff = c(new = .02))
+  expect_identical(validate_counterfactual(fit, cf), cf)
+  expect_error(validate_counterfactual(fit, counterfactual(tariff = c(new = .02))), "known IDs")
+})

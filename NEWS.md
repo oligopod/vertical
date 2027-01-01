@@ -1,3 +1,10 @@
+# vertical 0.3.1.9040
+
+- Resolve named linked exit masks, costs, starting prices and trade policy
+  by fitted label. Unnamed vectors retain their positional interpretation.
+- Inspect operations with `antitrust::model_capabilities(fit)` and validate
+  linked and network proposals against the changing market before solving.
+
 # vertical 0.3.1.9039
 
 - Change downstream quality by label in linked flat and nested Bertrand

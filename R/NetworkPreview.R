@@ -38,7 +38,7 @@
              row.names = NULL)
 }
 
-.network_preview_chains <- function(object, scenario = NULL) {
+.network_preview_chains <- function(object, scenario = NULL, validate = FALSE) {
   spec <- inherits(object, "SupplyChainDAG")
   if (is.null(scenario) && !spec && !is(object, "SupplyChainFit")) {
     results <- if (is(object, "CounterfactualPath")) object@results else list(object)
@@ -69,7 +69,7 @@
     changes <- scenario@steps[[i]]@changes
     if (.network_general_step(model, chain, policy, changes)) {
       if (!is.null(model)) chain <- .network_rewire_chain(chain, model)
-      chain <- .sc_apply(chain, changes, preview = TRUE)
+      chain <- .sc_apply(chain, changes, preview = !validate)
       model <- NULL
     } else {
       # Linked bargaining sets internal transfers under the specified
@@ -77,6 +77,17 @@
       changes <- .network_changes(chain, changes, policy)
       post <- .vertical_resolve_owner(model, changes$ownership)
       active <- .vertical_exit_subset(model, changes$exit)
+      # Ownership previews may display missing contract terms. Validation
+      # requires the terms needed by the solver and carries policy levels.
+      if (validate) {
+        .vertical_validate_costs(model, changes$costs)
+        model@up@bargpowerPre <- .vertical_post_weights(model, post$up, post$down, active)
+        model <- .network_policy_step(model, changes, active, NULL)
+        policy <- .vertical_policy_state(model)
+        if (model@supplyDown == "bertrand" && model@chain_level != "wholesaler" &&
+            model@down@shareInside == 1 && length(unique(post$down[active])) == 1L)
+          stop("No finite retail equilibrium with a single owner and no outside good")
+      }
       internal <- post$up == post$down
       e <- chain$edges
       j <- match(chain$products$id, c(e$input, e$output))

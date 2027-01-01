@@ -6,12 +6,13 @@
   n <- length(model@down@prices)
   active <- model@down@subset
   if (is.null(exit)) return(active)
+  if (!is.null(dim(exit))) stop("Supply an exit vector.")
   if (is.logical(exit)) {
     if (length(exit) != n || anyNA(exit)) stop("'exit' must be a length-k logical active-product vector without NAs")
-    keep <- exit
+    keep <- unname(antitrust::align_market_vector(exit, model@down@labels, "exit"))
   } else {
     if (is.character(exit)) {
-      if (anyNA(exit) || any(!exit %in% model@down@labels))
+      if (anyNA(exit) || anyDuplicated(model@down@labels) || any(!exit %in% model@down@labels))
         stop("character 'exit' values must match fitted product labels")
       exit <- match(exit, model@down@labels)
     }
@@ -42,6 +43,7 @@
       stop("Vertical 'ownerPost' must supply ownership vectors without NAs.")
     }
     products <- names(owners)
+    owners <- .network_owner_labels(owners, "ownerPost")
     if (is.null(products)) {
       if (length(owners) != length(current[[tier]])) {
         stop("Unnamed vertical ownership vectors must match the fitted '", tier, "' market.")
@@ -86,7 +88,15 @@
         logical(1)))) {
     stop("'priceStart' requires a list of finite 'up' and 'down' vectors in fitted product order.")
   }
-  start
+  .vertical_align_tiers(model, start, "priceStart")
+}
+
+.vertical_align_tiers <- function(model, value, field) {
+  for (tier in c("up", "down")) {
+    value[[tier]] <- unname(antitrust::align_market_vector(
+      value[[tier]], methods::slot(model, tier)@labels, paste0(field, "$", tier)))
+  }
+  value
 }
 
 .vertical_validate_costs <- function(model, mcDelta) {
@@ -94,14 +104,14 @@
     return(list(up = rep(0, length(model@up@prices)),
                 down = rep(0, length(model@down@prices))))
   }
-  if (!is.list(mcDelta) || !all(c("up", "down") %in% names(mcDelta)) ||
+  if (!is.list(mcDelta) || length(mcDelta) != 2L || !setequal(c("up", "down"), names(mcDelta)) ||
       !is.numeric(mcDelta$up) || !is.numeric(mcDelta$down) ||
       length(mcDelta$up) != length(model@up@prices) ||
       length(mcDelta$down) != length(model@down@prices) ||
-      anyNA(mcDelta$up) || anyNA(mcDelta$down)) {
+      any(!is.finite(mcDelta$up)) || any(!is.finite(mcDelta$down))) {
     stop("For vertical bargaining, 'mcDelta' must be a list with numeric 'up' and 'down' vectors matching the fitted markets and no NAs.")
   }
-  mcDelta
+  .vertical_align_tiers(model, mcDelta, "mcDelta")
 }
 
 .vertical_refresh_flags <- function(model) {
@@ -198,9 +208,9 @@
     stop("'steps' must be a non-empty list of CounterfactualStep objects")
   if (!identical(.vertical_objective(object@model), .vertical_objective(last_result)))
     stop("Cannot resume with a different retailer_objective.")
-  object@model <- last_result
-  validate_counterfactual(object, new("Counterfactual", steps = steps))
   state <- .vertical_promote(last_result)
+  object@model <- state
+  validate_counterfactual(object, new("Counterfactual", steps = steps))
   if (is.null(cumulative)) {
     policy <- .vertical_policy_state(last_result)
     cumulative <- if (!is.null(policy)) policy$cumulative_costs else
@@ -214,6 +224,7 @@
 .vertical_validate_steps <- function(object, counterfactual, policy = FALSE) {
   if (!methods::is(counterfactual, "Counterfactual"))
     stop("'counterfactual' must be a Counterfactual object")
+  methods::validObject(counterfactual)
   state <- object@model
   allowed <- c("ownership", "costs", "exit", "quality", if (policy) c("tariff", "quota"))
   for (step in counterfactual@steps) {
