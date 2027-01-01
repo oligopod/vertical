@@ -81,6 +81,7 @@ reference:
   - compare
   - vertical-package
   - supportedModels
+  - model_capabilities
   - model_spec
   - calibrate_model
   - calibrate
